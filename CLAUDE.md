@@ -68,11 +68,11 @@ Replace her Power BI "Purchase Plan" report (and the team's monthly S&OP Excel f
 ## Next steps, in order
 1. ~~Push to GitHub~~ (done; the repo is now `jarcsys-collab/Sales-and-Operations-Planning`).
 2. ~~MongoDB Atlas~~ (done; cluster "SNOP", connection string in her local `.env`).
-3. **Render.** Blueprint `exs-dcgc13egekts73efurhg` in workspace "Jarc" (`tea-dc35jou7bikc73c5s91g`). Her decisions (Dec 15):
+3. ~~Render~~ (live Dec 15): https://sales-and-operations-planning-b009.onrender.com, service `srv-dcgca1g473hc739qh15g`, auto-deploys on every push to `main`. Sign-in user `celina`. Blueprint `exs-dcgc13egekts73efurhg` in workspace "Jarc" (`tea-dc35jou7bikc73c5s91g`). Her decisions (Dec 15):
    - web service only: Singapore, free plan. **No nightly cron** (she dropped it to avoid cost; she presses Sync all). To add it back, restore the cron block in `render.yaml` after asking her about the cost.
    - `ALLOW_DEMO_FALLBACK=true` in `render.yaml` until BC and monday are connected.
    - **Before the first real BC sync:** clear the demo data from the Atlas `snop` database (ask her first). The demo item-ledger entries would otherwise stay mixed in, because the ledger syncs incrementally by Entry No. Then set `ALLOW_DEMO_FALLBACK` to `"false"`.
-4. **Verify the live URL.** Run a sync and check the counts in MongoDB.
+4. ~~Verify the live URL~~ (done: health OK on MongoDB, sign-in enforced, demo data in Atlas). Still to do: she changes the `snop_app` password in Atlas (it was shown in a chat), then update `MONGODB_URI` on Render.
 5. **Connect BC and monday** (see the README):
    - the BC admin registers an Entra ID app and publishes the OData web services (`items`, `OpenItemLedgerEntries`, `ItemLedgerEntries`, `PurchaseLines`);
    - monday needs an API token, the board ID, and `MONDAY_COLUMN_MAP`.
