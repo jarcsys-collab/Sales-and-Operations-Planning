@@ -2,18 +2,23 @@
 
 Context handed over from a claude.ai chat (Dec 11–15, 2026). Read this before doing anything.
 
-## Owner and how she works
-- **Celina** is the Supply Chain Director at an IVD (in-vitro diagnostics) distributor in the Philippines (Metro Manila, Asia/Manila timezone).
-- **She wants Claude to carry out the actions itself**: git, GitHub, deploys, fixes. Don't hand her commands to run.
-  - Exceptions: she types passwords, API keys and other secrets herself, and she approves anything that costs money.
+## Owner and how to work here
+- **Celina** (owner) is the Supply Chain Director at an IVD (in-vitro diagnostics) distributor in the Philippines (Metro Manila, Asia/Manila timezone). She set up the accounts and handed the build over on Dec 15. **The next person to work here may be her or a teammate.** Treat them the same way.
+- **Claude does the work itself:** code, git, GitHub pushes, Render deploys and settings, checks on the live app. Don't hand people commands to run when you can run them.
+- **When a credential or account access is needed:** open `docs/CREDENTIALS.md` and walk the person through the matching section step by step. Say exactly where to click and what to copy, and say whether it is secret. Prefer them typing secrets into Render's Environment page. Then you check the key is set and test.
+- **Ask first** before anything that costs money (Render paid plans or cron, Atlas tier changes, extra seats), and before deleting data.
 - When editing the app:
-  - change only what she asked for;
-  - keep every earlier fix, for example pinned table headers.
+  - change only what was asked;
+  - keep every earlier fix, for example pinned table headers;
+  - after each finished piece: commit, push to `main` (that redeploys Render automatically), then check the live app.
+- **Skipped for now (her decision, Dec 15): Microsoft Entra and Business Central.** Don't start them unless asked. The app runs on demo data meanwhile. Steps to resume are in `docs/CREDENTIALS.md` §5.
+- **Where Claude runs:** a claude.ai cloud session has the Render and MongoDB Atlas connectors (Atlas is read-only). Its network allows the live app, Microsoft login and the BC API; add other hosts (e.g. api.monday.com) with `update_environment` when needed. A Claude Code session on someone's laptop has their `.env`, and needs `RENDER_API_KEY` for Render.
+- Commit `e8f82e0` shows as "Unverified" on GitHub (made from her laptop). She decided to leave it; never rewrite history on `main`.
 
 ## Goal
 Replace her Power BI "Purchase Plan" report (and the team's monthly S&OP Excel file) with a web app.
 - **Stack:** Node.js (Express) + MongoDB (Atlas) + Render, code on GitHub.
-- **Repo:** `jarcsys-collab/sales-and-operations-planning`. Private. She is creating it empty.
+- **Repo:** `jarcsys-collab/Sales-and-Operations-Planning` (private). **Live app:** https://sales-and-operations-planning-b009.onrender.com (sign-in details: `docs/CREDENTIALS.md` §1).
 - **Transaction data** comes from **Microsoft Business Central** (online, OData v4 + Entra ID client credentials).
 - **Reference / master data** comes from **monday.com** (GraphQL API).
 
@@ -73,14 +78,14 @@ Replace her Power BI "Purchase Plan" report (and the team's monthly S&OP Excel f
    - `ALLOW_DEMO_FALLBACK=true` in `render.yaml` until BC and monday are connected.
    - **Before the first real BC sync:** clear the demo data from the Atlas `snop` database (ask her first). The demo item-ledger entries would otherwise stay mixed in, because the ledger syncs incrementally by Entry No. Then set `ALLOW_DEMO_FALLBACK` to `"false"`.
 4. ~~Verify the live URL~~ (done: health OK on MongoDB, sign-in enforced, demo data in Atlas). She chose (Dec 15) to keep the current `snop_app` password; it was shown in chat. Don't push her on it again, but it must change if anyone outside her team may have seen it.
-5. **Connect BC and monday** (see the README). **Paused Dec 15:** she doesn't have the BC/Entra credentials yet. When she's ready: she creates the Entra app registration (Dynamics 365 Business Central → Application → API.ReadWrite.All, admin consent, client secret), enables it in BC → Microsoft Entra Applications with D365 READ, then gives Claude `BC_TENANT_ID`, `BC_CLIENT_ID`, `BC_ENVIRONMENT`, `BC_COMPANY` (and the secret, or types it into Render herself). Claude saves them on Render and tests the connection. This cloud environment already allows login.microsoftonline.com and api.businesscentral.dynamics.com. Azure CLI device-code sign-in was tried twice and timed out; the portal steps are simpler for her.
+5. **Connect BC and monday.** BC/Entra **skipped for now** (see above). monday.com can be done any time: `docs/CREDENTIALS.md` §4. Earlier BC notes: she doesn't have the BC/Entra credentials yet. When she's ready: she creates the Entra app registration (Dynamics 365 Business Central → Application → API.ReadWrite.All, admin consent, client secret), enables it in BC → Microsoft Entra Applications with D365 READ, then gives Claude `BC_TENANT_ID`, `BC_CLIENT_ID`, `BC_ENVIRONMENT`, `BC_COMPANY` (and the secret, or types it into Render herself). Claude saves them on Render and tests the connection. This cloud environment already allows login.microsoftonline.com and api.businesscentral.dynamics.com. Azure CLI device-code sign-in was tried twice and timed out; the portal steps are simpler for her.
    - the BC admin registers an Entra ID app and publishes the OData web services (`items`, `OpenItemLedgerEntries`, `ItemLedgerEntries`, `PurchaseLines`);
    - monday needs an API token, the board ID, and `MONDAY_COLUMN_MAP`.
 6. ~~Module 2: the Purchase Plan screen~~ (done). After BC is connected, set the real location codes and the run-rate split (`PLAN_*` env vars).
 7. **Later:** a Dashboard, and monthly plan snapshots so months can be compared.
 
 ## Where the settings live (never put values in this repo)
-Secret values are kept in two places only. **Render is the master copy.** To read one: Render dashboard → service `sales-and-operations-planning-b009` → **Environment** → click the eye icon. Her local `.env` (laptop, `Documents\sales-and-operations-planning\.env`) holds a copy for local runs. Claude's Render tools can list the key names but cannot read values, so when she asks for them, send her to the Render Environment page.
+Step-by-step instructions for getting or changing each credential are in **`docs/CREDENTIALS.md`**. Secret values are kept in two places only. **Render is the master copy.** To read one: Render dashboard → service `sales-and-operations-planning-b009` → **Environment** → click the eye icon. Her local `.env` (laptop, `Documents\sales-and-operations-planning\.env`) holds a copy for local runs. Claude's Render tools can list the key names but cannot read values, so when she asks for them, send her to the Render Environment page.
 
 | Key | Where set | Notes |
 |---|---|---|
@@ -153,6 +158,7 @@ scripts/verify-purchase-plan.js  checks the plan against the Power BI export
 public/integration.html     Integration page (single file: HTML/CSS/JS)
 scripts/trigger-sync.js     used by the Render cron job
 render.yaml, .env.example, README.md
+docs/CREDENTIALS.md         step-by-step: where to get every key, password and account access
 ```
 
 ## Run

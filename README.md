@@ -38,6 +38,8 @@ Two more checks run on every sync:
 
 Every run is logged in `sync_runs` and shown in Run History. The same dataset can't run twice at the same time.
 
+**Credentials and access:** see [docs/CREDENTIALS.md](docs/CREDENTIALS.md) for where to get every key and password, step by step.
+
 ## Run locally
 
 ```bash
