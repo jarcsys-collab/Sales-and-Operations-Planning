@@ -25,6 +25,7 @@ app.use((req, res, next) => {
 });
 
 app.use('/api/integrations', require('./src/routes/integrations'));
+app.use('/api/purchase-plan', require('./src/routes/purchasePlan'));
 app.use('/vendor/lucide.min.js', express.static(require.resolve('lucide/dist/umd/lucide.min.js')));
 app.use('/vendor/fonts', express.static(path.join(path.dirname(require.resolve('@fontsource-variable/inter/package.json')), 'files')));
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));

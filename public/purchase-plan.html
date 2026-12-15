@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Purchase Plan · S&amp;OP Planner</title>
+<style>
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('/vendor/fonts/inter-latin-wght-normal.woff2') format('woff2'); }
+:root {
+  --teal: #069494; --teal-tint: #e3f4f4; --teal-tint-2: #d2eded; --teal-hover: #0aa8a8;
+  --page: #eef9f9; --card: #ffffff; --ink: #12302f; --muted: #5d7473; --line: #d6e8e8;
+  --ok: #138a4b; --ok-bg: #e2f5ea; --warn: #a35b00; --warn-bg: #fff2df; --bad: #b42318; --bad-bg: #fde8e6;
+  --shadow: 0 1px 2px rgba(6, 60, 60, .06), 0 2px 8px rgba(6, 60, 60, .05);
+  --shadow-lift: 0 6px 18px rgba(6, 80, 80, .14);
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: 'Inter', system-ui, sans-serif; background: var(--page); color: var(--ink); font-size: 14px; }
+svg.lucide { width: 18px; height: 18px; stroke-width: 1.6; flex: none; }
+
+/* top bar */
+.topbar { background: var(--teal); color: #fff; height: 56px; display: flex; align-items: center; padding: 0 24px; gap: 28px; position: sticky; top: 0; z-index: 30; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; letter-spacing: .2px; }
+.nav { display: flex; gap: 4px; height: 100%; }
+.nav a { color: rgba(255,255,255,.82); text-decoration: none; display: flex; align-items: center; gap: 7px; padding: 0 14px; font-weight: 600; font-size: 13.5px; border-bottom: 3px solid transparent; transition: background .15s, color .15s; }
+.nav a:hover { background: rgba(255,255,255,.12); color: #fff; }
+.nav a.active { color: #fff; border-bottom-color: #fff; }
+.nav a.soon { opacity: .55; pointer-events: none; }
+.topbar .spacer { flex: 1; }
+.store { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; background: rgba(255,255,255,.16); padding: 5px 10px; border-radius: 999px; }
+
+main { padding: 24px 24px 48px; max-width: 1800px; margin: 0 auto; }
+.head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+h1 { margin: 0 0 4px; font-size: 22px; font-weight: 700; }
+.sub { margin: 0; color: var(--muted); max-width: 820px; line-height: 1.5; }
+.sub b { color: var(--ink); font-weight: 600; }
+.toolbar { display: flex; gap: 10px; align-items: center; }
+
+/* buttons */
+.btn { font: inherit; font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 7px; border-radius: 8px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--teal); transition: background .15s, box-shadow .15s, transform .15s, color .15s; }
+.btn svg.lucide { width: 16px; height: 16px; }
+.btn.primary { background: var(--teal); color: #fff; }
+.btn.primary:hover { background: var(--teal-hover); box-shadow: var(--shadow-lift); transform: translateY(-1px); }
+.btn.ghost { background: #fff; color: var(--teal); }
+.btn.ghost:hover { background: var(--teal-tint); transform: translateY(-1px); }
+.btn.onbar { background: rgba(255,255,255,.14); color: #fff; border-color: rgba(255,255,255,.55); padding: 5px 11px; font-size: 12.5px; }
+.btn.onbar:hover, .btn.onbar.on { background: rgba(255,255,255,.26); }
+.btn.onbar.on { background: #fff; color: var(--teal); }
+.btn[disabled] { opacity: .55; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* KPI cards */
+.kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-bottom: 22px; }
+.kpi { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: flex; gap: 12px; align-items: center; box-shadow: var(--shadow); transition: box-shadow .15s, border-color .15s, transform .15s; }
+.kpi:hover { border-color: var(--teal); box-shadow: var(--shadow-lift); transform: translateY(-1px); }
+.kpi .ic { width: 38px; height: 38px; border-radius: 9px; background: var(--teal-tint); color: var(--teal); display: grid; place-items: center; flex: none; }
+.kpi b { display: block; font-size: 21px; line-height: 1.1; }
+.kpi span { font-size: 12px; color: var(--muted); }
+
+/* custom dropdown (solid, no native OS list) */
+.dd { position: relative; }
+.dd-btn { font: inherit; font-size: 13px; display: flex; align-items: center; gap: 8px; min-width: 200px; max-width: 300px; justify-content: space-between; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; cursor: pointer; color: var(--ink); transition: box-shadow .15s, transform .15s, border-color .15s; }
+.dd-btn > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dd-btn .lbl { color: var(--muted); font-weight: 500; margin-right: 2px; }
+.dd-btn .val { font-weight: 600; }
+.dd-btn svg.lucide { width: 16px; height: 16px; color: var(--teal); }
+.dd:hover .dd-btn, .dd.open .dd-btn { box-shadow: var(--shadow-lift); transform: translateY(-1px); border-color: var(--teal); }
+.dd.active .dd-btn { border-color: var(--teal); background: var(--teal-tint); }
+.dd-menu { display: none; position: absolute; top: calc(100% + 6px); left: 0; min-width: 100%; z-index: 40; background: #ffffff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 32px rgba(6, 60, 60, .2); padding: 5px; }
+.dd.open .dd-menu { display: block; }
+.dd-list { max-height: 320px; overflow: auto; }
+.dd-item { padding: 8px 10px; border-radius: 7px; cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 8px; }
+.dd-item:hover { background: var(--teal-tint); color: var(--teal); }
+.dd-item.sel { font-weight: 600; }
+.dd-item .cnt { margin-left: auto; padding-left: 14px; color: var(--muted); font-size: 11.5px; font-weight: 500; }
+.dd-item .box { width: 16px; height: 16px; border: 1.5px solid var(--line); border-radius: 4px; display: grid; place-items: center; flex: none; background: #fff; }
+.dd-item .box svg.lucide { width: 12px; height: 12px; color: #fff; stroke-width: 2.5; visibility: hidden; }
+.dd-item.sel .box { background: var(--teal); border-color: var(--teal); }
+.dd-item.sel .box svg.lucide { visibility: visible; }
+.dd-item.all { border-bottom: 1px solid var(--line); border-radius: 7px 7px 0 0; margin-bottom: 4px; }
+.dd-search { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 7px; padding: 6px 8px; margin: 2px 2px 6px; }
+.dd-search svg.lucide { width: 15px; height: 15px; color: var(--muted); }
+.dd-search input { border: 0; outline: 0; font: inherit; font-size: 13px; width: 100%; color: var(--ink); background: transparent; }
+
+/* section bars */
+.section { margin-top: 22px; }
+.bar { background: var(--teal); color: #fff; font-weight: 700; border-radius: 10px 10px 0 0; padding: 10px 16px; display: flex; align-items: center; gap: 10px; }
+.bar .spacer { flex: 1; }
+.bar .count { font-weight: 600; font-size: 12px; background: rgba(255,255,255,.18); padding: 3px 9px; border-radius: 999px; }
+.panel { background: var(--card); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 10px 10px; padding: 16px; box-shadow: var(--shadow); }
+
+/* filters */
+.filters { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+.search { display: flex; align-items: center; gap: 7px; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; min-width: 240px; transition: box-shadow .15s, transform .15s, border-color .15s; }
+.search:hover, .search:focus-within { box-shadow: var(--shadow-lift); transform: translateY(-1px); border-color: var(--teal); }
+.search svg.lucide { width: 16px; height: 16px; color: var(--teal); }
+.search input { border: 0; outline: 0; font: inherit; font-size: 13px; width: 100%; color: var(--ink); background: transparent; }
+.link { font: inherit; font-size: 12.5px; font-weight: 600; color: var(--teal); background: none; border: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; padding: 6px 8px; border-radius: 7px; }
+.link:hover { background: var(--teal-tint); }
+.link svg.lucide { width: 15px; height: 15px; }
+
+/* plan table: pinned header, pinned product columns, pinned totals */
+.tbl-wrap { max-height: calc(100vh - 230px); min-height: 320px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: separate; border-spacing: 0; font-size: 12.5px; }
+thead th { position: sticky; top: 0; z-index: 3; background: var(--teal); color: #fff; font-weight: 700; text-align: left; padding: 9px 10px; white-space: nowrap; transition: background .15s; cursor: pointer; user-select: none; border-right: 1px solid rgba(255,255,255,.14); }
+thead th:hover { background: var(--teal-hover); }
+thead th .th { display: inline-flex; align-items: center; gap: 4px; }
+thead th svg.lucide { width: 13px; height: 13px; opacity: .9; }
+th.num, td.num { text-align: right; }
+th.num .th { flex-direction: row-reverse; }
+tbody td { padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; transition: background .12s; background: #fff; }
+tbody tr:nth-child(even) td { background: #f6fbfb; }
+tbody tr:hover td { background: var(--teal-tint-2); }
+tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--teal); }
+td.strong { font-weight: 700; }
+td.neg { color: var(--bad); }
+td.flag span { background: var(--teal-tint); color: var(--teal); font-weight: 700; padding: 2px 7px; border-radius: 6px; }
+tbody tr:hover td.flag span { background: #fff; }
+td.blank { color: #9fb3b2; }
+.sticky-1, .sticky-2 { position: sticky; z-index: 1; }
+.sticky-1 { left: 0; min-width: 150px; max-width: 150px; }
+.sticky-2 { left: 150px; min-width: 300px; max-width: 300px; overflow: hidden; text-overflow: ellipsis; box-shadow: 1px 0 0 var(--line); }
+thead th.sticky-1, thead th.sticky-2 { z-index: 4; }
+tfoot td { position: sticky; bottom: 0; z-index: 2; background: var(--teal-tint-2); font-weight: 700; padding: 8px 10px; white-space: nowrap; border-top: 2px solid var(--teal); }
+tfoot td.sticky-1, tfoot td.sticky-2 { z-index: 3; }
+.empty { text-align: center; color: var(--muted); padding: 28px !important; white-space: normal !important; }
+
+/* assumptions */
+.notes { display: grid; gap: 8px; }
+.note { font-size: 12.5px; border-radius: 7px; padding: 8px 10px; display: flex; gap: 8px; align-items: flex-start; line-height: 1.45; }
+.note svg.lucide { width: 15px; height: 15px; margin-top: 1px; }
+.note.warn { background: var(--warn-bg); color: var(--warn); }
+.note.ok { background: var(--ok-bg); color: var(--ok); }
+.note b { font-weight: 700; }
+
+.toast { position: fixed; bottom: 22px; right: 22px; background: var(--ink); color: #fff; padding: 11px 16px; border-radius: 9px; box-shadow: var(--shadow-lift); display: flex; gap: 8px; align-items: center; font-size: 13px; opacity: 0; transform: translateY(10px); transition: all .2s; pointer-events: none; z-index: 50; }
+.toast.show { opacity: 1; transform: none; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><i data-lucide="layers"></i> S&amp;OP Planner</div>
+  <nav class="nav">
+    <a class="soon" href="#" title="Coming next"><i data-lucide="layout-dashboard"></i> Dashboard</a>
+    <a class="active" href="/purchase-plan"><i data-lucide="shopping-cart"></i> Purchase Plan</a>
+    <a href="/integration"><i data-lucide="refresh-cw"></i> Integration</a>
+  </nav>
+  <div class="spacer"></div>
+  <div class="store" id="synced"><i data-lucide="clock"></i> <span>…</span></div>
+</header>
+
+<main>
+  <div class="head">
+    <div>
+      <h1>Purchase Plan</h1>
+      <p class="sub" id="sub">Suggested order quantities from run rate, stock on hand and supplier lead time.</p>
+    </div>
+    <div class="toolbar">
+      <button class="btn ghost" id="reload"><i data-lucide="rotate-cw"></i> Reload</button>
+      <button class="btn primary" id="export"><i data-lucide="file-spreadsheet"></i> Export to Excel</button>
+    </div>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <section class="section">
+    <div class="bar"><i data-lucide="shopping-cart"></i> Purchase Plan <span class="count" id="count">…</span><span class="spacer"></span>
+      <button class="btn onbar" id="orderOnly"><i data-lucide="filter"></i> Only items to order</button>
+      <button class="btn onbar" id="detail"><i data-lucide="columns-3"></i> Warehouse &amp; RR detail</button></div>
+    <div class="panel">
+      <div class="filters">
+        <div class="dd" id="fBu"></div><div class="dd" id="fDivision"></div><div class="dd" id="fSupplier"></div><div class="dd" id="fCategory"></div>
+        <label class="search"><i data-lucide="search"></i><input id="q" placeholder="Search product ID or name"></label>
+        <button class="link" id="clear"><i data-lucide="x"></i> Clear filters</button>
+      </div>
+      <div class="tbl-wrap"><table><thead id="thead"></thead><tbody id="tbody"><tr><td class="empty">Loading…</td></tr></tbody><tfoot id="tfoot"></tfoot></table></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="bar"><i data-lucide="info"></i> How the numbers are calculated</div>
+    <div class="panel"><div class="notes" id="notes"></div></div>
+  </section>
+</main>
+<div class="toast" id="toast"><i data-lucide="check-circle-2"></i><span></span></div>
+
+<script src="/vendor/lucide.min.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const icons = () => lucide.createIcons({ attrs: { 'stroke-width': 1.6 } });
+const fmt0 = new Intl.NumberFormat('en-PH', { maximumFractionDigits: 0 });
+const fmt2 = new Intl.NumberFormat('en-PH', { maximumFractionDigits: 2 });
+const monthName = k => new Date(k + '-01T00:00:00').toLocaleString('en-PH', { month: 'short', year: 'numeric' });
+const range = a => `${monthName(a[0]).split(' ')[0]}–${monthName(a[a.length - 1])}`;
+function toast(msg) { const t = $('#toast'); t.querySelector('span').textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); }
+
+const FILTERS = [
+  { el: '#fBu', key: 'businessUnit', param: 'bu', label: 'Business Unit' },
+  { el: '#fDivision', key: 'division', param: 'division', label: 'Division' },
+  { el: '#fSupplier', key: 'supplier', param: 'supplier', label: 'Supplier', search: true },
+  { el: '#fCategory', key: 'category', param: 'category', label: 'Category' },
+];
+const state = { data: null, sel: {}, q: '', detail: false, orderOnly: false, sort: null };
+
+/* ---------- custom multi-select dropdown ---------- */
+function multiDropdown(f) {
+  const el = $(f.el);
+  let options = [], find = '';
+  const render = () => {
+    const sel = state.sel[f.key] || [];
+    const val = !sel.length ? 'All' : sel.length === 1 ? sel[0] : `${sel.length} selected`;
+    el.classList.toggle('active', sel.length > 0);
+    const shown = options.filter(o => !find || o.value.toLowerCase().includes(find.toLowerCase()));
+    el.innerHTML = `<button class="dd-btn" type="button" title="${esc(sel.join(', '))}"><span><span class="lbl">${esc(f.label)}:</span> <span class="val">${esc(val)}</span></span><i data-lucide="chevron-down"></i></button>
+      <div class="dd-menu">
+        ${f.search ? `<label class="dd-search"><i data-lucide="search"></i><input placeholder="Find ${esc(f.label.toLowerCase())}" value="${esc(find)}"></label>` : ''}
+        <div class="dd-item all ${!sel.length ? 'sel' : ''}" data-all="1"><span class="box"><i data-lucide="check"></i></span>All</div>
+        <div class="dd-list">${shown.map(o => `<div class="dd-item ${sel.includes(o.value) ? 'sel' : ''}" data-v="${esc(o.value)}"><span class="box"><i data-lucide="check"></i></span>${esc(o.value || '(blank)')}<span class="cnt">${o.count}</span></div>`).join('') || '<div class="dd-item">No matches</div>'}</div>
+      </div>`;
+    el.querySelector('.dd-btn').onclick = e => { e.stopPropagation(); document.querySelectorAll('.dd.open').forEach(d => d !== el && d.classList.remove('open')); el.classList.toggle('open'); };
+    el.querySelector('.dd-menu').onclick = e => e.stopPropagation();
+    const input = el.querySelector('.dd-search input');
+    if (input) input.oninput = () => { find = input.value; render(); el.classList.add('open'); const i = el.querySelector('.dd-search input'); i.focus(); i.setSelectionRange(find.length, find.length); };
+    el.querySelectorAll('.dd-item[data-v], .dd-item[data-all]').forEach(it => it.onclick = () => {
+      if (it.dataset.all) state.sel[f.key] = [];
+      else { const s = new Set(state.sel[f.key] || []); s.has(it.dataset.v) ? s.delete(it.dataset.v) : s.add(it.dataset.v); state.sel[f.key] = [...s]; }
+      render(); el.classList.add('open'); update();
+    });
+    icons();
+  };
+  return { set(opts) { options = opts; render(); }, render };
+}
+document.addEventListener('click', () => document.querySelectorAll('.dd.open').forEach(d => d.classList.remove('open')));
+const dds = FILTERS.map(f => ({ f, dd: multiDropdown(f) }));
+
+/* ---------- filtering, sorting ---------- */
+function filtered(except) {
+  const text = state.q.trim().toLowerCase();
+  return state.data.rows.filter(r => FILTERS.every(f => f.key === except || !(state.sel[f.key] || []).length || state.sel[f.key].includes(String(r[f.key] ?? '')))
+    && (!text || `${r.productId} ${r.productName}`.toLowerCase().includes(text))
+    && (!state.orderOnly || r.soqReorder > 0));
+}
+function sorted(rows) {
+  if (!state.sort) return rows;
+  const { key, dir } = state.sort;
+  return [...rows].sort((a, b) => {
+    const x = a[key], y = b[key];
+    if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
+    return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y))) * dir;
+  });
+}
+const visibleCols = () => state.data.columns.filter(c => state.detail || !c.detail);
+
+/* ---------- render ---------- */
+function cell(c, v, i) {
+  const cls = [c.type !== 'text' ? 'num' : '', c.sticky ? `sticky-${i + 1}` : '', c.strong ? 'strong' : ''];
+  if (v == null || v === '') return `<td class="${cls.join(' ')} blank">${c.type === 'text' ? '' : '–'}</td>`;
+  if (c.type === 'text') return `<td class="${cls.join(' ')}" title="${esc(v)}">${esc(v)}</td>`;
+  const s = c.type === 'qty' ? fmt0.format(v) : fmt2.format(v);
+  if (c.flag && v > 0) return `<td class="${cls.join(' ')} flag"><span>${s}</span></td>`;
+  if (v < 0) cls.push('neg');
+  return `<td class="${cls.join(' ')}">${s}</td>`;
+}
+
+function renderTable() {
+  const cols = visibleCols();
+  const rows = sorted(filtered());
+  $('#thead').innerHTML = `<tr>${cols.map((c, i) => {
+    const s = state.sort?.key === c.key ? `<i data-lucide="${state.sort.dir > 0 ? 'arrow-up' : 'arrow-down'}"></i>` : '';
+    return `<th class="${c.type !== 'text' ? 'num' : ''} ${c.sticky ? `sticky-${i + 1}` : ''}" data-k="${c.key}" title="${esc(c.hint || c.group + ' · click to sort')}"><span class="th">${esc(c.label)}${s}</span></th>`;
+  }).join('')}</tr>`;
+  $('#tbody').innerHTML = rows.length
+    ? rows.map(r => `<tr>${cols.map((c, i) => cell(c, r[c.key], i)).join('')}</tr>`).join('')
+    : `<tr><td class="empty" colspan="${cols.length}">${state.data.rows.length ? 'No products match these filters.' : 'No data yet. Run Sync all on the Integration page first.'}</td></tr>`;
+  const sum = k => rows.reduce((t, r) => t + (r[k] || 0), 0);
+  const SUM = new Set(['qty']);
+  $('#tfoot').innerHTML = rows.length ? `<tr>${cols.map((c, i) => {
+    const cls = `${c.type !== 'text' ? 'num' : ''} ${c.sticky ? `sticky-${i + 1}` : ''}`;
+    if (i === 0) return `<td class="${cls}">Total</td>`;
+    if (i === 1) return `<td class="${cls}">${fmt0.format(rows.length)} products</td>`;
+    const additive = SUM.has(c.type) && !['moq', 'mov'].includes(c.key) || ['rr', 'prevRr', 'rrRegular', 'rrBidding', 'rrIssuance', 'safetyStock', 'reorderPoint', 'endingInventory', 'soqSafety', 'soqReorder'].includes(c.key);
+    return `<td class="${cls}">${additive ? fmt2.format(sum(c.key)) : ''}</td>`;
+  }).join('')}</tr>` : '';
+  document.querySelectorAll('#thead th').forEach(th => th.onclick = () => {
+    const k = th.dataset.k;
+    state.sort = state.sort?.key === k ? (state.sort.dir > 0 ? { key: k, dir: -1 } : null) : { key: k, dir: 1 };
+    renderTable();
+  });
+  $('#count').textContent = `${fmt0.format(rows.length)} of ${fmt0.format(state.data.rows.length)} products`;
+  renderKpis(rows);
+  icons();
+}
+
+function renderKpis(rows) {
+  const toOrder = rows.filter(r => r.soqReorder > 0);
+  const k = [
+    ['package', fmt0.format(rows.length), 'Products in view'],
+    ['shopping-cart', fmt0.format(toOrder.length), 'Items below reorder point'],
+    ['alert-triangle', fmt0.format(rows.filter(r => r.endingInventory < 0).length), 'Negative ending inventory'],
+    ['hourglass', fmt0.format(rows.reduce((t, r) => t + r.possibleExpiry, 0)), 'Possible expiry qty (assumption)'],
+  ];
+  $('#kpis').innerHTML = k.map(([ic, v, l]) => `<div class="kpi"><div class="ic"><i data-lucide="${ic}"></i></div><div><b>${v}</b><span>${esc(l)}</span></div></div>`).join('');
+}
+
+function update() {
+  for (const { f, dd } of dds) {
+    const counts = new Map();
+    for (const r of filtered(f.key)) { const v = String(r[f.key] ?? ''); counts.set(v, (counts.get(v) || 0) + 1); }
+    for (const v of state.sel[f.key] || []) if (!counts.has(v)) counts.set(v, 0);
+    dd.set([...counts].map(([value, count]) => ({ value, count })).sort((a, b) => a.value.localeCompare(b.value)));
+  }
+  renderTable();
+}
+
+function renderMeta() {
+  const d = state.data;
+  $('#sub').innerHTML = `Suggested order quantities from run rate, stock on hand and supplier lead time. RR months: <b>${range(d.months.current)}</b> · Prev RR: <b>${range(d.months.previous)}</b> · Near Ex: expiring within <b>${d.nearExMonths} months</b>.`;
+  $('#synced').innerHTML = `<i data-lucide="clock"></i> <span>${d.lastSyncAt ? 'Data synced ' + new Date(d.lastSyncAt).toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Not synced yet'}</span>`;
+  $('#notes').innerHTML = d.assumptions.map(a => `<div class="note ${a.confirmed ? 'ok' : 'warn'}"><i data-lucide="${a.confirmed ? 'check-circle-2' : 'alert-triangle'}"></i><span><b>${a.confirmed ? 'Confirmed' : 'Assumption'}:</b> ${esc(a.text)}</span></div>`).join('');
+}
+
+async function load() {
+  const b = $('#reload'); b.disabled = true; b.querySelector('svg')?.classList.add('spin');
+  try {
+    const res = await fetch('/api/purchase-plan');
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.statusText);
+    state.data = await res.json();
+    renderMeta(); update();
+  } catch (e) { toast('Could not load the plan: ' + e.message); }
+  b.disabled = false; b.querySelector('svg')?.classList.remove('spin');
+}
+
+$('#q').oninput = e => { state.q = e.target.value; update(); };
+$('#clear').onclick = () => { state.sel = {}; state.q = ''; $('#q').value = ''; state.orderOnly = false; $('#orderOnly').classList.remove('on'); update(); };
+$('#detail').onclick = () => { state.detail = !state.detail; $('#detail').classList.toggle('on', state.detail); renderTable(); };
+$('#orderOnly').onclick = () => { state.orderOnly = !state.orderOnly; $('#orderOnly').classList.toggle('on', state.orderOnly); update(); };
+$('#reload').onclick = load;
+$('#export').onclick = () => {
+  const p = new URLSearchParams();
+  for (const f of FILTERS) for (const v of state.sel[f.key] || []) p.append(f.param, v);
+  if (state.q.trim()) p.set('q', state.q.trim());
+  if (state.orderOnly) p.set('orderOnly', '1');
+  window.location = '/api/purchase-plan/export.xlsx?' + p;
+  toast('Preparing Excel file…');
+};
+icons();
+load();
+</script>
+</body>
+</html>

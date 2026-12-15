@@ -14,6 +14,12 @@ This first module is the **Integration page** (`/integration`). It refreshes the
 | Business Central | Item Ledger: sales, bidding and issuance slips | `bc_item_ledger` | Incremental by Entry No. |
 | Business Central | Open Purchase Lines (In-Transit) | `bc_open_purchases` | Snapshot |
 
+## Purchase Plan (`/purchase-plan`)
+
+Rebuilds the Power BI Purchase Plan from the synced collections: run rate, safety stock, reorder point, Near Ex and Good Stock per warehouse, ending inventory, SOQ (raw and rounded up to MOQ), and Possible NearEx / Possible Expiry. It has filters for Business Unit, Division, Supplier and Category, a text search, and an Excel export (`GET /api/purchase-plan/export.xlsx`). The formulas are in `src/planning/purchasePlan.js`. BC location codes, the near-expiry window and the run-rate split are in `src/planning/config.js`, and each can be overridden with a `PLAN_*` env var (see `.env.example`). The screen lists every assumption that's still open.
+
+`npm run verify:plan` syncs demo data into the in-memory store and checks the plan against the Power BI export (`data/mock-fixture.json`).
+
 ## How the upsert works
 
 Each record gets a key built from its key fields (for example `itemNo|location|lotNo`) and a hash of its content.
@@ -37,7 +43,7 @@ Every run is logged in `sync_runs` and shown in Run History. The same dataset ca
 ```bash
 npm install
 cp .env.example .env   # fill in what you have
-npm run demo           # demo data, in-memory store → http://localhost:3000
+npm run demo           # demo data → http://localhost:3000 (uses MongoDB if .env sets MONGODB_URI)
 ```
 
 Without `MONGODB_URI` the app uses an in-memory store. That is for demo only, and the data is lost on restart.

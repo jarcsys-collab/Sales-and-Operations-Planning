@@ -38,7 +38,22 @@ Replace her Power BI "Purchase Plan" report (and the team's monthly S&OP Excel f
   - the cron job authenticates with the `x-sync-key` header (`SYNC_API_KEY`).
 - `render.yaml` defines the web service plus a nightly cron at 18:00 UTC (2 AM Manila), which runs `scripts/trigger-sync.js`.
 
-**Tested only with demo data and the in-memory store.** Real BC, monday.com and MongoDB were unreachable from the sandbox.
+**Tested with demo data and the in-memory store.** On Dec 15, 2026, on Celina's Windows PC, `npm run demo` works (via `cross-env`) and Sync all succeeds. Her Atlas cluster "SNOP" connects (ping ok; the `snop` database is still empty). Real BC and monday aren't connected yet.
+
+**Done: Module 2, the Purchase Plan (`/purchase-plan`)**, built Dec 15, 2026.
+- `src/planning/purchasePlan.js` computes it, `src/planning/config.js` holds the settings (env `PLAN_*` overrides), and `src/routes/purchasePlan.js` serves `GET /api/purchase-plan` and `GET /api/purchase-plan/export.xlsx` (exceljs; filters as repeated query params).
+- The screen has custom multi-select filters (Business Unit, Division, Supplier, Category), a search box, an "Only items to order" toggle and a "Warehouse & RR detail" column toggle. Pinned header, pinned Product ID/Name columns and a pinned totals row. Click a header to sort. KPI cards. A "How the numbers are calculated" panel lists the assumptions.
+- RR uses the last 3 complete months in Manila time; Prev RR uses the 3 before. Near Ex is a lot expiring within 6 months. Possible NearEx and Possible Expiry come from a first-expiry-first-out simulation at the current RR.
+- `npm run verify:plan` (`scripts/verify-purchase-plan.js`) runs a demo sync in memory and checks 25 values on each of the 265 products against `data/mock-fixture.json`. **All match.**
+  - The demo open POs add In-Transit for 23 products; the export had 0, so the expected values include it.
+  - **Known difference from Power BI:** for the 4 duplicate Product IDs, the monday upsert keeps the last row, which is the "(copy)" row with lead time 0. So those items show Safety Stock 0. Fix: delete the copies in monday.
+- **Decisions from Celina (Dec 15, 2026):**
+  - Ending Inventory signs: confirmed.
+  - Possible NearEx/Expiry: the suggested FEFO rule is accepted for now.
+  - SOQ: show both the raw value and the value rounded up to MOQ (MOV not applied).
+  - Regular/Bidding/Issuance split in BC: unknown. The assumption is Issuance = `Negative Adjmt.` entries, Bidding = sales to `PLAN_BIDDING_CUSTOMERS`, Regular = other sales.
+- Still assumed: In-Transit = open PO outstanding qty. TieUp In/Out = stock at `PLAN_TIEUP_*_LOCATIONS` (empty, so 0). OutOfStock = 0. Allocation/Bidding warehouse codes are unset. Real BC location codes for the 4 warehouses are unknown (demo uses PQE/CDO/CEB/DVO).
+- **Caution:** with `MONGODB_URI` in `.env`, `npm run demo` writes demo data to Atlas. For local demo tests, set `MONGODB_URI` to empty.
 
 **Datasets** (defined in `src/datasets.js`; BC field names are configurable there):
 
@@ -51,9 +66,9 @@ Replace her Power BI "Purchase Plan" report (and the team's monthly S&OP Excel f
 | bc_open_purchases | bc | bc_open_purchases | snapshot | documentNo+lineNo |
 
 ## Next steps, in order
-1. **Push to GitHub.** Once Celina confirms the empty repo exists, push to `main` (initial commit). Use `gh` / git with her login.
-2. **MongoDB Atlas.** Walk her through it in the browser: free cluster, database user (she types the password), network access 0.0.0.0/0 (Render has no fixed IPs on basic plans), connection string.
-3. **Render.** She signs in with GitHub. Then:
+1. ~~Push to GitHub~~ (done; the repo is now `jarcsys-collab/Sales-and-Operations-Planning`).
+2. ~~MongoDB Atlas~~ (done; cluster "SNOP", connection string in her local `.env`).
+3. **Render.** The Blueprint `exs-dcgc13egekts73efurhg` is waiting for approval. That needs `RENDER_API_KEY` in `.env`, which wasn't there on Dec 15. Ask her first: keep the paid cron, and use the demo fallback? Then: She signs in with GitHub. Then:
    - create a Blueprint from the repo;
    - she pastes the secrets into Render's environment variables;
    - check the plan prices with her before confirming (the cron job may cost money; the Sync buttons are the free alternative);
@@ -62,7 +77,7 @@ Replace her Power BI "Purchase Plan" report (and the team's monthly S&OP Excel f
 5. **Connect BC and monday** (see the README):
    - the BC admin registers an Entra ID app and publishes the OData web services (`items`, `OpenItemLedgerEntries`, `ItemLedgerEntries`, `PurchaseLines`);
    - monday needs an API token, the board ID, and `MONDAY_COLUMN_MAP`.
-6. **Module 2: the Purchase Plan screen**, which reproduces the Power BI report from the synced collections.
+6. ~~Module 2: the Purchase Plan screen~~ (done). After BC is connected, set the real location codes and the run-rate split (`PLAN_*` env vars).
 7. **Later:** a Dashboard, and monthly plan snapshots so months can be compared.
 
 ## Purchase Plan logic (reverse-engineered from her export; matches all 270 rows)
@@ -84,9 +99,9 @@ Replace her Power BI "Purchase Plan" report (and the team's monthly S&OP Excel f
 - **Divisions:** Immuno-Life Science-Rapids, Chem-Electro-Urine, POCT (Clover-ISTAT), Hema-Coag, CAG.
 
 ## Open questions for Celina
-1. Are the directions of the In-Transit, TieUp In/Out and OutOfStock adjustments in Ending Inventory right?
-2. How are **Possible NearEx** and **Possible Expiry** calculated? They're probably lot expiry dates compared with the run rate, using `bc_inventory_lots`.
-3. Should the SOQ round up to the MOQ (and MOV)?
+1. ~~Ending Inventory signs~~ (confirmed). What are the BC sources for TieUp In/Out and OutOfStock?
+2. ~~Possible NearEx / Expiry~~ (FEFO assumption accepted). Is 6 months the right Near Ex window?
+3. ~~SOQ rounding~~ (both columns shown). Should MOV be applied, and how (price per unit)?
 4. In BC, how are Regular, Bidding and Issuance Slip told apart: document type, customer group, dimension or location?
 5. Which monday board holds the product master, and what are its column IDs?
 6. Who uses the app: only her, or her team too (per-email access like her other portal)?
@@ -117,6 +132,11 @@ src/connectors/monday.js    monday GraphQL paging + column map
 src/connectors/mock.js      demo data from the Purchase Plan export
 src/sync/engine.js          upsert engine, run log, locking
 src/routes/integrations.js  GET /api/integrations, POST /sync, GET /runs
+src/planning/config.js      Purchase Plan settings (warehouse codes, RR split, near-ex window)
+src/planning/purchasePlan.js Purchase Plan calculation + filters
+src/routes/purchasePlan.js  GET /api/purchase-plan, GET /api/purchase-plan/export.xlsx
+public/purchase-plan.html   Purchase Plan screen
+scripts/verify-purchase-plan.js  checks the plan against the Power BI export
 public/integration.html     Integration page (single file: HTML/CSS/JS)
 scripts/trigger-sync.js     used by the Render cron job
 render.yaml, .env.example, README.md
