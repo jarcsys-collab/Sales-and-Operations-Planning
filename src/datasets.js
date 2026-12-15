@@ -1,0 +1,100 @@
+// Dataset registry: every dataset the Integration page can refresh.
+// mode "snapshot"    → full pull each run; records not seen in a full run are marked inactive.
+// mode "incremental" → pulls only rows after the stored cursor (e.g. Entry No.), then upserts.
+//
+// BC field names below match the default OData field names of the standard pages/queries.
+// If your BC admin publishes web services with different names, change them here only.
+
+module.exports = [
+  {
+    id: 'monday_products',
+    source: 'monday',
+    label: 'Product Master',
+    description: 'Business unit, division, supplier, category, UOM, lead time, MOQ, MOV, shelf life',
+    collection: 'ref_products',
+    mode: 'snapshot',
+    key: ['productId'],
+  },
+  {
+    id: 'bc_items',
+    source: 'bc',
+    label: 'Items',
+    description: 'Item card: description, base UOM, vendor, blocked flag',
+    collection: 'bc_items',
+    mode: 'snapshot',
+    service: process.env.BC_SVC_ITEMS || 'items',
+    key: ['itemNo'],
+    map: r => ({
+      itemNo: r.No ?? r.number,
+      description: r.Description ?? r.displayName,
+      baseUom: r.Base_Unit_of_Measure ?? r.baseUnitOfMeasureCode,
+      vendorNo: r.Vendor_No ?? null,
+      blocked: !!(r.Blocked ?? r.blocked),
+    }),
+  },
+  {
+    id: 'bc_inventory_lots',
+    source: 'bc',
+    label: 'Inventory by Location & Lot',
+    description: 'Open item ledger entries: remaining qty per warehouse, lot and expiry (Near Ex / Good Stock)',
+    collection: 'bc_inventory_lots',
+    mode: 'snapshot',
+    service: process.env.BC_SVC_INVENTORY || 'OpenItemLedgerEntries',
+    filter: 'Open eq true',
+    key: ['itemNo', 'location', 'lotNo'],
+    map: r => ({
+      itemNo: r.Item_No,
+      location: r.Location_Code,
+      lotNo: r.Lot_No || '(no lot)',
+      expirationDate: r.Expiration_Date && r.Expiration_Date !== '0001-01-01' ? r.Expiration_Date : null,
+      remainingQty: Number(r.Remaining_Quantity) || 0,
+    }),
+    // several open entries can share item+location+lot → sum them before upsert
+    aggregate: { sum: ['remainingQty'] },
+  },
+  {
+    id: 'bc_item_ledger',
+    source: 'bc',
+    label: 'Item Ledger (Sales & Issuances)',
+    description: 'Posted sales, bidding and issuance-slip movements used for run rates',
+    collection: 'bc_item_ledger',
+    mode: 'incremental',
+    service: process.env.BC_SVC_LEDGER || 'ItemLedgerEntries',
+    cursorField: 'entryNo',
+    cursorBcField: 'Entry_No',
+    lookbackMonths: Number(process.env.BC_LEDGER_LOOKBACK_MONTHS || 7),
+    dateBcField: 'Posting_Date',
+    key: ['entryNo'],
+    map: r => ({
+      entryNo: Number(r.Entry_No),
+      itemNo: r.Item_No,
+      postingDate: r.Posting_Date,
+      entryType: r.Entry_Type,
+      documentType: r.Document_Type,
+      documentNo: r.Document_No,
+      location: r.Location_Code,
+      lotNo: r.Lot_No || null,
+      quantity: Number(r.Quantity) || 0,
+      customerNo: r.Source_No ?? null,
+    }),
+  },
+  {
+    id: 'bc_open_purchases',
+    source: 'bc',
+    label: 'Open Purchase Lines',
+    description: 'Outstanding PO quantities and expected receipt dates (In-Transit)',
+    collection: 'bc_open_purchases',
+    mode: 'snapshot',
+    service: process.env.BC_SVC_PURCHASES || 'PurchaseLines',
+    filter: "Document_Type eq 'Order' and Outstanding_Quantity gt 0",
+    key: ['documentNo', 'lineNo'],
+    map: r => ({
+      documentNo: r.Document_No,
+      lineNo: Number(r.Line_No),
+      itemNo: r.No,
+      location: r.Location_Code,
+      outstandingQty: Number(r.Outstanding_Quantity) || 0,
+      expectedReceiptDate: r.Expected_Receipt_Date || null,
+    }),
+  },
+];

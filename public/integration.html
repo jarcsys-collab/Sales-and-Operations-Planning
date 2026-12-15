@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Integration · S&amp;OP Planner</title>
+<style>
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('/vendor/fonts/inter-latin-wght-normal.woff2') format('woff2'); }
+:root {
+  --teal: #069494; --teal-tint: #e3f4f4; --teal-tint-2: #d2eded; --teal-hover: #0aa8a8;
+  --page: #eef9f9; --card: #ffffff; --ink: #12302f; --muted: #5d7473; --line: #d6e8e8;
+  --ok: #138a4b; --ok-bg: #e2f5ea; --warn: #a35b00; --warn-bg: #fff2df; --bad: #b42318; --bad-bg: #fde8e6; --run: #0b6fb3; --run-bg: #e3f0fb;
+  --shadow: 0 1px 2px rgba(6, 60, 60, .06), 0 2px 8px rgba(6, 60, 60, .05);
+  --shadow-lift: 0 6px 18px rgba(6, 80, 80, .14);
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: 'Inter', system-ui, sans-serif; background: var(--page); color: var(--ink); font-size: 14px; }
+svg.lucide { width: 18px; height: 18px; stroke-width: 1.6; flex: none; }
+
+/* top bar */
+.topbar { background: var(--teal); color: #fff; height: 56px; display: flex; align-items: center; padding: 0 24px; gap: 28px; position: sticky; top: 0; z-index: 30; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; letter-spacing: .2px; }
+.nav { display: flex; gap: 4px; height: 100%; }
+.nav a { color: rgba(255,255,255,.82); text-decoration: none; display: flex; align-items: center; gap: 7px; padding: 0 14px; font-weight: 600; font-size: 13.5px; border-bottom: 3px solid transparent; transition: background .15s, color .15s; }
+.nav a:hover { background: rgba(255,255,255,.12); color: #fff; }
+.nav a.active { color: #fff; border-bottom-color: #fff; }
+.nav a.soon { opacity: .55; pointer-events: none; }
+.topbar .spacer { flex: 1; }
+.store { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; background: rgba(255,255,255,.16); padding: 5px 10px; border-radius: 999px; }
+
+main { max-width: 1320px; margin: 0 auto; padding: 24px 24px 48px; }
+.head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+h1 { margin: 0 0 4px; font-size: 22px; font-weight: 700; }
+.sub { margin: 0; color: var(--muted); max-width: 720px; line-height: 1.5; }
+.toolbar { display: flex; gap: 10px; align-items: center; }
+
+/* buttons */
+.btn { font: inherit; font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 7px; border-radius: 8px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--teal); transition: background .15s, box-shadow .15s, transform .15s, color .15s; }
+.btn svg.lucide { width: 16px; height: 16px; }
+.btn.primary { background: var(--teal); color: #fff; }
+.btn.primary:hover { background: var(--teal-hover); box-shadow: var(--shadow-lift); transform: translateY(-1px); }
+.btn.ghost { background: #fff; color: var(--teal); }
+.btn.ghost:hover { background: var(--teal-tint); transform: translateY(-1px); }
+.btn.onbar { background: rgba(255,255,255,.14); color: #fff; border-color: rgba(255,255,255,.55); padding: 5px 11px; font-size: 12.5px; }
+.btn.onbar:hover { background: rgba(255,255,255,.26); }
+.btn[disabled] { opacity: .55; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* custom dropdown (solid, no native OS list) */
+.dd { position: relative; }
+.dd-btn { font: inherit; font-size: 13px; display: flex; align-items: center; gap: 8px; min-width: 190px; justify-content: space-between; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; cursor: pointer; color: var(--ink); transition: box-shadow .15s, transform .15s, border-color .15s; }
+.dd-btn .lbl { color: var(--muted); font-weight: 500; margin-right: 2px; }
+.dd-btn .val { font-weight: 600; }
+.dd-btn svg.lucide { width: 16px; height: 16px; color: var(--teal); }
+.dd:hover .dd-btn, .dd.open .dd-btn { box-shadow: var(--shadow-lift); transform: translateY(-1px); border-color: var(--teal); }
+.dd-menu { display: none; position: absolute; top: calc(100% + 6px); left: 0; min-width: 100%; z-index: 40; background: #ffffff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 32px rgba(6, 60, 60, .2); padding: 5px; backdrop-filter: blur(16px); }
+.dd.open .dd-menu { display: block; }
+.dd-item { padding: 8px 10px; border-radius: 7px; cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 8px; }
+.dd-item small { color: var(--muted); display: block; font-size: 11.5px; }
+.dd-item:hover { background: var(--teal-tint); color: var(--teal); }
+.dd-item.sel { font-weight: 600; }
+.dd-item .chk { width: 16px; height: 16px; color: var(--teal); visibility: hidden; }
+.dd-item.sel .chk { visibility: visible; }
+
+/* section bars */
+.section { margin-top: 22px; }
+.bar { background: var(--teal); color: #fff; font-weight: 700; border-radius: 10px 10px 0 0; padding: 10px 16px; display: flex; align-items: center; gap: 10px; }
+.bar .pill { margin-left: 4px; }
+.bar .spacer { flex: 1; }
+.panel { background: var(--card); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 10px 10px; padding: 16px; box-shadow: var(--shadow); }
+
+.pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.pill svg.lucide { width: 13px; height: 13px; }
+.pill.success, .pill.connected { background: var(--ok-bg); color: var(--ok); }
+  .pill.failed, .pill.missing { background: var(--bad-bg); color: var(--bad); }
+.pill.running { background: var(--run-bg); color: var(--run); }
+.pill.demo, .pill.never { background: var(--warn-bg); color: var(--warn); }
+.bar .pill.connected { background: #fff; color: var(--ok); }
+.bar .pill.demo { background: #fff; color: var(--warn); }
+.bar .pill.missing { background: #fff; color: var(--bad); }
+
+/* dataset cards */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+.card { border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 12px; background: #fff; transition: box-shadow .15s, border-color .15s, transform .15s; position: relative; }
+.card:hover { border-color: var(--teal); box-shadow: var(--shadow-lift); transform: translateY(-1px); }
+.card.is-running { border-color: var(--teal); }
+.c-top { display: flex; gap: 10px; align-items: flex-start; }
+.c-icon { width: 36px; height: 36px; border-radius: 9px; background: var(--teal-tint); color: var(--teal); display: grid; place-items: center; flex: none; }
+.c-title { font-weight: 700; font-size: 14.5px; }
+.c-desc { color: var(--muted); font-size: 12.5px; line-height: 1.45; margin-top: 2px; }
+.c-meta { display: flex; gap: 6px; flex-wrap: wrap; }
+.tag { font-size: 11.5px; color: var(--muted); background: #f3f8f8; border: 1px solid var(--line); padding: 2px 8px; border-radius: 6px; display: inline-flex; gap: 4px; align-items: center; }
+.tag svg.lucide { width: 12px; height: 12px; }
+.c-mid { display: flex; justify-content: space-between; align-items: flex-end; }
+.big { font-size: 24px; font-weight: 700; line-height: 1; }
+.big-lbl { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+.last { text-align: right; font-size: 12px; color: var(--muted); display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.stats div { padding: 7px 4px; text-align: center; border-right: 1px solid var(--line); background: #fbfefe; }
+.stats div:last-child { border-right: 0; }
+.stats b { display: block; font-size: 14px; }
+.stats span { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+.stats .ins b { color: var(--ok); } .stats .upd b { color: var(--run); } .stats .deact b { color: var(--warn); }
+.note { font-size: 12px; border-radius: 7px; padding: 7px 9px; display: flex; gap: 7px; align-items: flex-start; line-height: 1.4; }
+.note svg.lucide { width: 15px; height: 15px; margin-top: 1px; }
+.note.warn { background: var(--warn-bg); color: var(--warn); }
+.note.err { background: var(--bad-bg); color: var(--bad); word-break: break-word; }
+.progress { height: 4px; background: var(--teal-tint); border-radius: 4px; overflow: hidden; }
+.progress i { display: block; height: 100%; width: 40%; background: var(--teal); border-radius: 4px; animation: slide 1.2s ease-in-out infinite; }
+@keyframes slide { 0% { margin-left: -40%; } 100% { margin-left: 100%; } }
+.c-foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; }
+.c-foot .stage { font-size: 12px; color: var(--muted); }
+
+/* history table */
+.filters { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+.tbl-wrap { max-height: 440px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; }
+thead th { position: sticky; top: 0; z-index: 2; background: var(--teal); color: #fff; font-weight: 700; text-align: left; padding: 9px 10px; white-space: nowrap; transition: background .15s; }
+thead th:hover { background: var(--teal-hover); }
+th.num, td.num { text-align: right; }
+tbody td { padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; transition: background .12s; }
+tbody tr:nth-child(even) td { background: #f6fbfb; }
+tbody tr:hover td { background: var(--teal-tint-2); }
+tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--teal); }
+td .src { display: inline-flex; gap: 6px; align-items: center; }
+td .src svg.lucide { width: 15px; height: 15px; color: var(--teal); }
+td.notes { white-space: normal; min-width: 160px; color: var(--muted); font-size: 12px; }
+.empty { text-align: center; color: var(--muted); padding: 28px !important; }
+
+.toast { position: fixed; bottom: 22px; right: 22px; background: var(--ink); color: #fff; padding: 11px 16px; border-radius: 9px; box-shadow: var(--shadow-lift); display: flex; gap: 8px; align-items: center; font-size: 13px; opacity: 0; transform: translateY(10px); transition: all .2s; pointer-events: none; z-index: 50; }
+.toast.show { opacity: 1; transform: none; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><i data-lucide="layers"></i> S&amp;OP Planner</div>
+  <nav class="nav">
+    <a class="soon" href="#" title="Coming next"><i data-lucide="layout-dashboard"></i> Dashboard</a>
+    <a class="soon" href="#" title="Coming next"><i data-lucide="shopping-cart"></i> Purchase Plan</a>
+    <a class="active" href="/integration"><i data-lucide="refresh-cw"></i> Integration</a>
+  </nav>
+  <div class="spacer"></div>
+  <div class="store" id="store"><i data-lucide="database"></i> <span>…</span></div>
+</header>
+
+<main>
+  <div class="head">
+    <div>
+      <h1>Data Integration</h1>
+      <p class="sub">Refresh Business Central transactions and monday.com reference data into the database. Every refresh is an upsert: new records are inserted, changed records are updated, and unchanged records are left as they are.</p>
+    </div>
+    <div class="toolbar">
+      <div class="dd" id="ddMode"></div>
+      <button class="btn primary" id="syncAll"><i data-lucide="refresh-cw"></i> Sync all</button>
+    </div>
+  </div>
+
+  <div id="sources"></div>
+
+  <section class="section">
+    <div class="bar"><i data-lucide="history"></i> Run History <span class="spacer"></span>
+      <button class="btn onbar" id="reload"><i data-lucide="rotate-cw"></i> Reload</button></div>
+    <div class="panel">
+      <div class="filters"><div class="dd" id="ddDataset"></div><div class="dd" id="ddStatus"></div></div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>Started</th><th>Dataset</th><th>Source</th><th>Type</th><th>Trigger</th><th>Status</th>
+            <th class="num">Fetched</th><th class="num">Inserted</th><th class="num">Updated</th><th class="num">Unchanged</th><th class="num" title="Records no longer in the source (kept, flagged inactive)">Inactive</th><th class="num">Duration</th><th>Notes</th>
+          </tr></thead>
+          <tbody id="runs"><tr><td colspan="13" class="empty">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"><i data-lucide="check-circle-2"></i><span></span></div>
+
+<script src="/vendor/lucide.min.js"></script>
+<script>
+const SRC = {
+  bc: { name: 'Business Central', sub: 'Transactions', icon: 'building-2' },
+  monday: { name: 'monday.com', sub: 'Reference Data', icon: 'table-2' },
+};
+const DS_ICON = { monday_products: 'package', bc_items: 'boxes', bc_inventory_lots: 'warehouse', bc_item_ledger: 'receipt-text', bc_open_purchases: 'truck' };
+const STATUS_ICON = { success: 'check-circle-2', failed: 'alert-circle', running: 'loader-2', never: 'circle-dashed', connected: 'plug', demo: 'flask-conical', missing: 'plug-zap' };
+const state = { mode: 'incremental', fDataset: '', fStatus: '', data: null, timer: null };
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const n = v => (v ?? 0).toLocaleString('en-PH');
+const icons = () => lucide.createIcons({ attrs: { 'stroke-width': 1.6 } });
+const fmtDate = d => d ? new Date(d).toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—';
+function ago(d) {
+  if (!d) return 'Never synced';
+  const s = (Date.now() - new Date(d)) / 1000;
+  if (s < 60) return 'Just now';
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} hr ago`;
+  return fmtDate(d);
+}
+function dur(r) {
+  if (!r.finishedAt) return '—';
+  const s = (new Date(r.finishedAt) - new Date(r.startedAt)) / 1000;
+  return s < 60 ? `${s.toFixed(1)} s` : `${Math.floor(s / 60)} m ${Math.round(s % 60)} s`;
+}
+const pill = (st, text) => `<span class="pill ${st}"><i data-lucide="${STATUS_ICON[st]}" class="${st === 'running' ? 'spin' : ''}"></i>${esc(text || st[0].toUpperCase() + st.slice(1))}</span>`;
+function toast(msg) { const t = $('#toast'); t.querySelector('span').textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); }
+
+/* ---------- custom dropdown ---------- */
+function dropdown(el, { label, options, value, onChange }) {
+  const render = () => {
+    const cur = options.find(o => o.value === value) || options[0];
+    el.innerHTML = `<button class="dd-btn" type="button"><span><span class="lbl">${esc(label)}:</span> <span class="val">${esc(cur.label)}</span></span><i data-lucide="chevron-down"></i></button>
+      <div class="dd-menu">${options.map(o => `<div class="dd-item ${o.value === value ? 'sel' : ''}" data-v="${esc(o.value)}"><i data-lucide="check" class="chk"></i><div>${esc(o.label)}${o.hint ? `<small>${esc(o.hint)}</small>` : ''}</div></div>`).join('')}</div>`;
+    el.querySelector('.dd-btn').onclick = e => { e.stopPropagation(); document.querySelectorAll('.dd.open').forEach(d => d !== el && d.classList.remove('open')); el.classList.toggle('open'); };
+    el.querySelectorAll('.dd-item').forEach(it => it.onclick = () => { value = it.dataset.v; el.classList.remove('open'); render(); onChange(value); });
+    icons();
+  };
+  render();
+  return { set(opts) { options = opts; render(); } };
+}
+document.addEventListener('click', () => document.querySelectorAll('.dd.open').forEach(d => d.classList.remove('open')));
+
+dropdown($('#ddMode'), {
+  label: 'Refresh type', value: 'incremental',
+  options: [
+    { value: 'incremental', label: 'Incremental', hint: 'Ledger: only new entries since last sync' },
+    { value: 'full', label: 'Full refresh', hint: 'Re-pull everything (ledger: last 7 months)' },
+  ],
+  onChange: v => state.mode = v,
+});
+const ddDataset = dropdown($('#ddDataset'), { label: 'Dataset', value: '', options: [{ value: '', label: 'All datasets' }], onChange: v => { state.fDataset = v; loadRuns(); } });
+dropdown($('#ddStatus'), {
+  label: 'Status', value: '',
+  options: [{ value: '', label: 'All statuses' }, { value: 'success', label: 'Success' }, { value: 'failed', label: 'Failed' }, { value: 'running', label: 'Running' }],
+  onChange: v => { state.fStatus = v; loadRuns(); },
+});
+
+/* ---------- render ---------- */
+function card(d) {
+  const r = d.lastRun, st = r?.stats || {}, running = d.running || r?.status === 'running';
+  const status = running ? 'running' : r?.status || 'never';
+  const notes = [];
+  if (r?.status === 'failed' && r.error) notes.push(`<div class="note err"><i data-lucide="alert-triangle"></i><span>${esc(r.error)}</span></div>`);
+  if (st.duplicates) notes.push(`<div class="note warn" title="${esc((r.issues?.duplicateKeys || []).join(', '))}"><i data-lucide="copy"></i><span>${n(st.duplicates)} duplicate key${st.duplicates > 1 ? 's' : ''} in source: ${esc((r.issues?.duplicateKeys || []).slice(0, 4).join(', '))}${(r.issues?.duplicateKeys || []).length > 4 ? '…' : ''}</span></div>`);
+  if (st.skipped) notes.push(`<div class="note warn"><i data-lucide="filter-x"></i><span>${n(st.skipped)} row${st.skipped > 1 ? 's' : ''} skipped (no key value)</span></div>`);
+  return `<div class="card ${running ? 'is-running' : ''}">
+    <div class="c-top"><div class="c-icon"><i data-lucide="${DS_ICON[d.id] || 'database'}"></i></div>
+      <div><div class="c-title">${esc(d.label)}</div><div class="c-desc">${esc(d.description)}</div></div></div>
+    <div class="c-meta"><span class="tag"><i data-lucide="database"></i>${esc(d.collection)}</span>
+      <span class="tag"><i data-lucide="${d.mode === 'incremental' ? 'arrow-down-to-line' : 'camera'}"></i>${d.mode === 'incremental' ? 'Incremental' : 'Snapshot'}</span></div>
+    <div class="c-mid"><div><div class="big">${n(d.activeRecords)}</div><div class="big-lbl">Active records</div></div>
+      <div class="last">${pill(status)}<span>${running ? 'Started ' + ago(r?.startedAt).toLowerCase() : ago(r?.finishedAt)}</span></div></div>
+    ${running ? '<div class="progress"><i></i></div>' : ''}
+    <div class="stats">
+      <div class="ins"><b>${n(st.inserted)}</b><span>Inserted</span></div>
+      <div class="upd"><b>${n(st.updated)}</b><span>Updated</span></div>
+      <div><b>${n(st.unchanged)}</b><span>Unchanged</span></div>
+      <div class="deact" title="Records no longer in the source (kept, flagged inactive)"><b>${n(st.deactivated)}</b><span>Inactive</span></div>
+    </div>
+    ${notes.join('')}
+    <div class="c-foot"><span class="stage">${running ? `${esc(r?.stage || 'Running')}… ${n(st.fetched)} rows read` : r ? `${n(st.fetched)} rows read · ${r.mode === 'full' ? 'full' : 'incremental'}` : 'Not synced yet'}</span>
+      <button class="btn ghost" data-sync="${d.id}" ${running ? 'disabled' : ''}><i data-lucide="${running ? 'loader-2' : 'refresh-cw'}" class="${running ? 'spin' : ''}"></i>${running ? 'Syncing' : 'Sync now'}</button></div>
+  </div>`;
+}
+
+function render() {
+  const { sources, datasets, store } = state.data;
+  $('#store').innerHTML = `<i data-lucide="database"></i> <span>${store === 'mongodb' ? 'MongoDB' : 'In-memory demo store'}</span>`;
+  $('#sources').innerHTML = sources.map(s => {
+    const list = datasets.filter(d => d.source === s.id);
+    const busy = list.some(d => d.running);
+    return `<section class="section">
+      <div class="bar"><i data-lucide="${SRC[s.id].icon}"></i>${esc(SRC[s.id].name)} — ${SRC[s.id].sub}
+        ${pill(s.status, { connected: 'Live', demo: 'Demo data', missing: 'Not configured' }[s.status])}<span class="spacer"></span>
+        <button class="btn onbar" data-sync-source="${s.id}" ${busy ? 'disabled' : ''}><i data-lucide="refresh-cw"></i> Sync ${esc(SRC[s.id].name)}</button></div>
+      <div class="panel"><div class="grid">${list.map(card).join('')}</div></div></section>`;
+  }).join('');
+  $('#syncAll').disabled = datasets.every(d => d.running);
+  ddDataset.set([{ value: '', label: 'All datasets' }, ...datasets.map(d => ({ value: d.id, label: d.label }))]);
+  document.querySelectorAll('[data-sync]').forEach(b => b.onclick = () => sync({ datasets: [b.dataset.sync] }));
+  document.querySelectorAll('[data-sync-source]').forEach(b => b.onclick = () => sync({ datasets: 'all', source: b.dataset.syncSource }));
+  icons();
+}
+
+async function loadRuns() {
+  const q = new URLSearchParams({ limit: 100 });
+  if (state.fDataset) q.set('dataset', state.fDataset);
+  if (state.fStatus) q.set('status', state.fStatus);
+  const runs = await (await fetch('/api/integrations/runs?' + q)).json();
+  const label = id => state.data?.datasets.find(d => d.id === id)?.label || id;
+  $('#runs').innerHTML = runs.length ? runs.map(r => {
+    const st = r.stats || {};
+    const notes = [r.error, st.duplicates ? `${n(st.duplicates)} duplicate keys` : '', st.skipped ? `${n(st.skipped)} rows skipped` : ''].filter(Boolean).join(' · ');
+    return `<tr><td>${fmtDate(r.startedAt)}</td><td>${esc(label(r.dataset))}</td>
+      <td><span class="src"><i data-lucide="${SRC[r.source].icon}"></i>${esc(SRC[r.source].name)}</span></td>
+      <td>${r.mode === 'full' ? 'Full' : 'Incremental'}</td><td>${r.trigger === 'scheduled' ? 'Scheduled' : 'Manual'}</td>
+      <td>${pill(r.status)}</td><td class="num">${n(st.fetched)}</td><td class="num">${n(st.inserted)}</td><td class="num">${n(st.updated)}</td>
+      <td class="num">${n(st.unchanged)}</td><td class="num">${n(st.deactivated)}</td><td class="num">${dur(r)}</td><td class="notes">${esc(notes) || '—'}</td></tr>`;
+  }).join('') : '<tr><td colspan="13" class="empty">No sync runs yet. Use Sync now on a dataset to start.</td></tr>';
+  icons();
+}
+
+async function load() {
+  try {
+    state.data = await (await fetch('/api/integrations')).json();
+    render(); await loadRuns();
+  } catch (e) { toast('Could not reach the server'); }
+  clearTimeout(state.timer);
+  state.timer = setTimeout(load, state.data?.datasets.some(d => d.running) ? 1500 : 30000);
+}
+
+async function sync(body) {
+  body.full = state.mode === 'full';
+  const res = await fetch('/api/integrations/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await res.json();
+  if (!res.ok) return toast(j.error || 'Sync failed to start');
+  const started = j.runs.filter(r => r.runId && !r.alreadyRunning).length;
+  toast(started ? `Started ${started} sync${started > 1 ? 's' : ''} (${body.full ? 'full refresh' : 'incremental'})` : 'Already running');
+  load();
+}
+
+$('#syncAll').onclick = () => sync({ datasets: 'all' });
+$('#reload').onclick = () => load();
+load();
+</script>
+</body>
+</html>

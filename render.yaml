@@ -1,0 +1,52 @@
+services:
+  - type: web
+    name: sales-and-operations-planning
+    runtime: node
+    buildCommand: npm ci
+    startCommand: node server.js
+    healthCheckPath: /health
+    envVars:
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB
+        value: snop
+      - key: APP_USER
+        sync: false
+      - key: APP_PASSWORD
+        sync: false
+      - key: SYNC_API_KEY
+        generateValue: true
+      - key: ALLOW_DEMO_FALLBACK
+        value: "false"
+      - key: BC_TENANT_ID
+        sync: false
+      - key: BC_CLIENT_ID
+        sync: false
+      - key: BC_CLIENT_SECRET
+        sync: false
+      - key: BC_ENVIRONMENT
+        value: Production
+      - key: BC_COMPANY
+        sync: false
+      - key: MONDAY_API_TOKEN
+        sync: false
+      - key: MONDAY_BOARD_ID
+        sync: false
+      - key: MONDAY_COLUMN_MAP
+        sync: false
+
+  # Nightly sync at 2:00 AM Manila time (18:00 UTC)
+  - type: cron
+    name: sales-and-operations-planning-nightly-sync
+    runtime: node
+    schedule: "0 18 * * *"
+    buildCommand: npm ci
+    startCommand: node scripts/trigger-sync.js
+    envVars:
+      - key: APP_URL
+        sync: false
+      - key: SYNC_API_KEY
+        fromService:
+          type: web
+          name: sales-and-operations-planning
+          envVarKey: SYNC_API_KEY
