@@ -72,12 +72,26 @@ Replace her Power BI "Purchase Plan" report (and the team's monthly S&OP Excel f
    - web service only: Singapore, free plan. **No nightly cron** (she dropped it to avoid cost; she presses Sync all). To add it back, restore the cron block in `render.yaml` after asking her about the cost.
    - `ALLOW_DEMO_FALLBACK=true` in `render.yaml` until BC and monday are connected.
    - **Before the first real BC sync:** clear the demo data from the Atlas `snop` database (ask her first). The demo item-ledger entries would otherwise stay mixed in, because the ledger syncs incrementally by Entry No. Then set `ALLOW_DEMO_FALLBACK` to `"false"`.
-4. ~~Verify the live URL~~ (done: health OK on MongoDB, sign-in enforced, demo data in Atlas). Still to do: she changes the `snop_app` password in Atlas (it was shown in a chat), then update `MONGODB_URI` on Render.
+4. ~~Verify the live URL~~ (done: health OK on MongoDB, sign-in enforced, demo data in Atlas). She chose (Dec 15) to keep the current `snop_app` password; it was shown in chat. Don't push her on it again, but it must change if anyone outside her team may have seen it.
 5. **Connect BC and monday** (see the README):
    - the BC admin registers an Entra ID app and publishes the OData web services (`items`, `OpenItemLedgerEntries`, `ItemLedgerEntries`, `PurchaseLines`);
    - monday needs an API token, the board ID, and `MONDAY_COLUMN_MAP`.
 6. ~~Module 2: the Purchase Plan screen~~ (done). After BC is connected, set the real location codes and the run-rate split (`PLAN_*` env vars).
 7. **Later:** a Dashboard, and monthly plan snapshots so months can be compared.
+
+## Where the settings live (never put values in this repo)
+Secret values are kept in two places only. **Render is the master copy.** To read one: Render dashboard → service `sales-and-operations-planning-b009` → **Environment** → click the eye icon. Her local `.env` (laptop, `Documents\sales-and-operations-planning\.env`) holds a copy for local runs. Claude's Render tools can list the key names but cannot read values, so when she asks for them, send her to the Render Environment page.
+
+| Key | Where set | Notes |
+|---|---|---|
+| `MONGODB_URI` | Render, her `.env` | Atlas project "SNOP", cluster `snop.r8piuhd.mongodb.net`, user `snop_app` (readWriteAnyDatabase). The admin user `jarcsys_db_user` is not used by the app. |
+| `MONGODB_DB` | `render.yaml` | `snop` |
+| `APP_USER` / `APP_PASSWORD` | Render only | User `celina`; Claude generated the password on Dec 15. She should save it in her password manager and may add it to her `.env`. |
+| `SYNC_API_KEY` | Render (auto-generated) | Only needed if the nightly cron comes back. |
+| `ALLOW_DEMO_FALLBACK` | `render.yaml` | `"true"` until BC and monday are connected. |
+| `BC_*` | Render, empty | Fill after the Entra app registration. |
+| `MONDAY_*` | Render, empty | Fill once she has the token, board ID and column map. |
+| `RENDER_API_KEY` | her `.env` only (not created yet) | Only for laptop Claude sessions; this cloud session uses the Render connector instead. |
 
 ## Purchase Plan logic (reverse-engineered from her export; matches all 270 rows)
 - **Run rate (RR)** = monthly average over the last 3 months = Regular + Bidding + Issuance Slip.
