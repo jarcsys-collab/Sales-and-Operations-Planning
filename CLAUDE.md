@@ -36,7 +36,7 @@ Replace her Power BI "Purchase Plan" report (and the team's monthly S&OP Excel f
 - Access control:
   - HTTP Basic login via `APP_USER` / `APP_PASSWORD`;
   - the cron job authenticates with the `x-sync-key` header (`SYNC_API_KEY`).
-- `render.yaml` defines the web service plus a nightly cron at 18:00 UTC (2 AM Manila), which runs `scripts/trigger-sync.js`.
+- `render.yaml` defines the web service only. The nightly cron (`scripts/trigger-sync.js`) was dropped on Dec 15 to avoid cost; the script is kept for later.
 
 **Tested with demo data and the in-memory store.** On Dec 15, 2026, on Celina's Windows PC, `npm run demo` works (via `cross-env`) and Sync all succeeds. Her Atlas cluster "SNOP" connects (ping ok; the `snop` database is still empty). Real BC and monday aren't connected yet.
 
@@ -68,11 +68,10 @@ Replace her Power BI "Purchase Plan" report (and the team's monthly S&OP Excel f
 ## Next steps, in order
 1. ~~Push to GitHub~~ (done; the repo is now `jarcsys-collab/Sales-and-Operations-Planning`).
 2. ~~MongoDB Atlas~~ (done; cluster "SNOP", connection string in her local `.env`).
-3. **Render.** The Blueprint `exs-dcgc13egekts73efurhg` is waiting for approval. That needs `RENDER_API_KEY` in `.env`, which wasn't there on Dec 15. Ask her first: keep the paid cron, and use the demo fallback? Then: She signs in with GitHub. Then:
-   - create a Blueprint from the repo;
-   - she pastes the secrets into Render's environment variables;
-   - check the plan prices with her before confirming (the cron job may cost money; the Sync buttons are the free alternative);
-   - set `ALLOW_DEMO_FALLBACK=false` in production once live credentials are set.
+3. **Render.** Blueprint `exs-dcgc13egekts73efurhg` in workspace "Jarc" (`tea-dc35jou7bikc73c5s91g`). Her decisions (Dec 15):
+   - web service only: Singapore, free plan. **No nightly cron** (she dropped it to avoid cost; she presses Sync all). To add it back, restore the cron block in `render.yaml` after asking her about the cost.
+   - `ALLOW_DEMO_FALLBACK=true` in `render.yaml` until BC and monday are connected.
+   - **Before the first real BC sync:** clear the demo data from the Atlas `snop` database (ask her first). The demo item-ledger entries would otherwise stay mixed in, because the ledger syncs incrementally by Entry No. Then set `ALLOW_DEMO_FALLBACK` to `"false"`.
 4. **Verify the live URL.** Run a sync and check the counts in MongoDB.
 5. **Connect BC and monday** (see the README):
    - the BC admin registers an Entra ID app and publishes the OData web services (`items`, `OpenItemLedgerEntries`, `ItemLedgerEntries`, `PurchaseLines`);

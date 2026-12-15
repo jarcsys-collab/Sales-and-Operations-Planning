@@ -18,8 +18,9 @@ services:
         sync: false
       - key: SYNC_API_KEY
         generateValue: true
+      # Demo data until Business Central and monday are connected; set to "false" then
       - key: ALLOW_DEMO_FALLBACK
-        value: "false"
+        value: "true"
       - key: BC_TENANT_ID
         sync: false
       - key: BC_CLIENT_ID
@@ -36,21 +37,3 @@ services:
         sync: false
       - key: MONDAY_COLUMN_MAP
         sync: false
-
-  # Nightly sync at 2:00 AM Manila time (18:00 UTC)
-  - type: cron
-    name: sales-and-operations-planning-nightly-sync
-    runtime: node
-    region: singapore
-    plan: starter
-    schedule: "0 18 * * *"
-    buildCommand: npm ci
-    startCommand: node scripts/trigger-sync.js
-    envVars:
-      - key: APP_URL
-        sync: false
-      - key: SYNC_API_KEY
-        fromService:
-          type: web
-          name: sales-and-operations-planning
-          envVarKey: SYNC_API_KEY
