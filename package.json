@@ -1,12 +1,12 @@
 {
   "name": "sales-and-operations-planning",
   "version": "1.0.0",
-  "description": "S&OP Planner \u2014 Business Central + monday.com integration, MongoDB, Render",
+  "description": "S&OP Planner — Business Central + monday.com integration, MongoDB, Render",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "demo": "MOCK_MODE=true node server.js",
+    "demo": "cross-env MOCK_MODE=true node server.js",
     "sync": "node scripts/trigger-sync.js"
   },
   "keywords": [],
@@ -22,5 +22,8 @@
   "engines": {
     "node": ">=20"
   },
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "cross-env": "^10.1.0"
+  }
 }
