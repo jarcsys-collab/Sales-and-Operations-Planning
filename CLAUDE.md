@@ -136,6 +136,15 @@ Step-by-step instructions for getting or changing each credential are in **`docs
 - **Business units:** Rapid, POCT, Automation, CAG.
 - **Divisions:** Immuno-Life Science-Rapids, Chem-Electro-Urine, POCT (Clover-ISTAT), Hema-Coag, CAG.
 
+## Newer export studied: "Purchase Plan (14).xlsx" (Dec 17, 2026; data as of Dec 16)
+Sheet "Export", 269 rows × 49 columns (265 products + the 4 "(copy)" rows). Not stored in the repo.
+- **Every formula re-checked, 269/269 rows:** RR = Regular + Bidding + Issuance; Safety Stock = RR × LeadTime; ROP = SS + RR; Total Inventory = Near Ex + Good Stock; Main WH/Alloc/Bidding = that + Allocation + Bidding; Inventory Months = Total Inventory ÷ RR (0 when RR = 0); **Ending Inventory = Main WH/Alloc/Bidding + Manual InTransit + TieUp In − TieUp Out − OutOfStock (Current) − RR**; Ending Months = Ending ÷ RR (blank when RR = 0); SOQ = max(0, SS or ROP − Ending).
+- **Columns the app doesn't have yet:** Last Transaction Date (= last sales invoice date of the item), Prev RR split into Regular / Bidding / Issuance, **Manual InTransit** (typed in by the team, up to 15,000; 75 products have one), OutOfStock (Current) (counts 1–7 on 22 products; subtracted in Ending Inventory), RunRate OutOfStock (3 months) (shown only, not used in any formula).
+- **Lead Time and Shelf Life now have values:** fractional averages (e.g. 6.3754 months; Shelf Life "Ave. Months" 21.14 = 148/7). Shelf Life looks like the average months from receipt to expiry over the item's receipts; Lead Time probably the average PO-to-receipt time. Neither is in monday or JARC Fabric. (She said leave lead time/shelf life for now.)
+- **Near Ex is 0 for every product** in this export, while the app (6-month rule on Fabric lots) finds near-ex stock on 65 products. Ask how Power BI defines Near Ex now.
+- **Possible NearEx / Possible Expiry** don't match the app's FEFO rule or any simple formula. 704-INF-GNL-001 shows Possible Expiry 73,830 with only 678 in stock, which looks like a Power BI error.
+- **Compared with the live app (Dec 17):** same products (264, plus 807-ABB-BIO-010 and 809-ABB-LIT-001 only in the app); business unit, division, supplier, category, UOM, MOQ, MOV all match. RR matches on 159/264 and stock on 77/264, mainly because **JARC Fabric is behind**: its sales end Nov 26, 2026 and its inventory snapshot is as of about Nov 11, while the export is Dec 16.
+
 ## Open questions for Celina
 1. ~~Ending Inventory signs~~ (confirmed). What are the BC sources for TieUp In/Out and OutOfStock?
 2. ~~Possible NearEx / Expiry~~ (FEFO assumption accepted). Is 6 months the right Near Ex window?
