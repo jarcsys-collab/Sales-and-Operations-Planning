@@ -5,7 +5,7 @@ const engine = require('../sync/engine');
 const monday = require('../connectors/monday');
 
 const router = express.Router();
-const SOURCES = { bc: 'Business Central', monday: 'monday.com' };
+const SOURCES = { bc: 'Business Central', monday: 'monday.com', fabric: 'JARC Fabric' };
 
 // Overview for the Integration page: each dataset with its latest run and record counts.
 router.get('/', async (req, res, next) => {
@@ -66,7 +66,7 @@ router.get('/monday/preview', async (req, res, next) => {
 router.post('/clear-demo', async (req, res, next) => {
   try {
     const { source, confirm } = req.body || {};
-    if (!SOURCES[source]) return res.status(400).json({ error: 'source must be bc or monday' });
+    if (!['bc', 'monday'].includes(source)) return res.status(400).json({ error: 'source must be bc or monday (only they have demo data)' });
     if (confirm !== 'DELETE DEMO DATA') return res.status(400).json({ error: 'confirm must be "DELETE DEMO DATA"' });
     if (engine.connectionStatus(source) === 'connected') return res.status(409).json({ error: `${SOURCES[source]} is connected; its data is real and is not cleared` });
     const db = get(), out = {};

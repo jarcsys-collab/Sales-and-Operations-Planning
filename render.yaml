@@ -39,3 +39,9 @@ services:
       # App field -> monday column ID on that board (checked against the Power BI export, Dec 17)
       - key: MONDAY_COLUMN_MAP
         value: '{"productId":"text96","businessUnit":"color_mksn7991","division":"status8","supplier":"dropdown_mkr6fwx0","category":"status7","uom":"sku","moq":"text069","mov":"text6"}'
+      # JARC Fabric API (read-only sales + inventory). Key goes in the Authorization header, never in a URL.
+      - key: FABRIC_API_KEY
+        sync: false
+      # Main warehouses in JARC Fabric / BC location codes (Dec 17). Other locations are left out, as in Power BI.
+      - key: PLAN_WAREHOUSES
+        value: '[{"code":"PRQ01","name":"Parañaque"},{"code":"CDO01","name":"CDO"},{"code":"CEB01","name":"Cebu"},{"code":"DVO01","name":"Davao"}]'

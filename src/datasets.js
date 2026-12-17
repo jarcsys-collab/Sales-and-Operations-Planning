@@ -97,4 +97,58 @@ module.exports = [
       expectedReceiptDate: r.Expected_Receipt_Date || null,
     }),
   },
+  // ---- JARC Fabric (read-only API of the JARC database: BC sales and inventory, all companies) ----
+  {
+    id: 'fabric_inventory',
+    source: 'fabric',
+    label: 'Inventory by Location & Lot',
+    description: 'Open item ledger entries from JARC Fabric: remaining qty per company, warehouse, lot and expiry',
+    collection: 'fabric_inventory_lots',
+    mode: 'snapshot',
+    fabric: {
+      dataset: 'inventory',
+      fields: ['Company', 'Entry_No', 'Item_No', 'Location_Code', 'Lot_No', 'Expiration_Date', 'Remaining_Quantity', 'Unit_of_Measure_Code'],
+    },
+    key: ['company', 'itemNo', 'location', 'lotNo'],
+    map: r => ({
+      company: r.Company,
+      itemNo: r.Item_No,
+      location: r.Location_Code,
+      lotNo: r.Lot_No || '(no lot)',
+      expirationDate: r.Expiration_Date ? String(r.Expiration_Date).slice(0, 10) : null,
+      remainingQty: Number(r.Remaining_Quantity) || 0, // base unit of measure
+    }),
+    aggregate: { sum: ['remainingQty'] },
+  },
+  {
+    id: 'fabric_sales',
+    source: 'fabric',
+    label: 'Sales Invoices (Regular & Bidding)',
+    description: 'Invoice and credit memo lines from JARC Fabric, in base UOM, used for run rates',
+    collection: 'fabric_sales',
+    mode: 'incremental',
+    cursorField: 'postingDate',
+    fabric: {
+      dataset: 'sales',
+      dated: true,
+      lookbackMonths: Number(process.env.FABRIC_SALES_LOOKBACK_MONTHS || 7),
+      overlapDays: 35, // re-read recent weeks so late cancellations / credit memos are picked up
+      fields: ['Company', 'invoice_id', 'Line_No', 'Data_Table', 'invoice_date', 'invoice_item_id', 'customer_id',
+        'invoice_item_quantity_uom_item_base', 'sales_type', 'is_invoice_cancelled', 'Location_Code'],
+    },
+    key: ['company', 'invoiceNo', 'lineNo', 'docType'],
+    map: r => ({
+      company: r.Company,
+      invoiceNo: r.invoice_id,
+      lineNo: Number(r.Line_No),
+      docType: r.Data_Table === 'Credit Memo' ? 'Credit Memo' : 'Invoice',
+      postingDate: r.invoice_date ? String(r.invoice_date).slice(0, 10) : null,
+      itemNo: r.invoice_item_id,
+      customerNo: r.customer_id,
+      location: r.Location_Code || null,
+      salesType: r.sales_type || null, // Regular / Bidding
+      quantity: Number(r.invoice_item_quantity_uom_item_base) || 0, // base UOM; credit memos carry their own sign
+      cancelled: r.is_invoice_cancelled === true || r.is_invoice_cancelled === 'True' || r.is_invoice_cancelled === 'true',
+    }),
+  },
 ];

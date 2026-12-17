@@ -14,6 +14,7 @@ Claude: read this whenever a task needs an account, key or password. Walk the pe
 | GitHub | org `jarcsys-collab`, repo `Sales-and-Operations-Planning` (private) | Code. Every push to `main` redeploys the live app. |
 | Render | workspace "Jarc" (owner login: the jarcsys Gmail) | Hosts the live app: https://sales-and-operations-planning-b009.onrender.com |
 | MongoDB Atlas | org "Jarc's Org", project **SNOP**, cluster **SNOP** | Database `snop` |
+| JARC Fabric API | key issued by the JARC database app (jarc-database on Render) | Read-only sales and inventory for the Purchase Plan |
 | Claude connectors | Render and MongoDB Atlas (claude.ai → Settings → Connectors) | Let Claude manage Render and read Atlas. The Atlas connector is read-only: creating users, changing network access or clusters is done by a person in the Atlas website. |
 
 ---
@@ -58,6 +59,16 @@ Format: `mongodb+srv://snop_app:PASSWORD@snop.r8piuhd.mongodb.net/`
 **Column map:** Claude can work this out. Once the token is in Render, Claude can read the board's columns through the API and build `MONDAY_COLUMN_MAP` itself. That needs the host `api.monday.com` added to this cloud environment's network: propose it with `update_environment` when the time comes. Or the person can find each column's ID in monday: column menu (⋯) → **Settings** → **Customize column** (the ID shows with Developer mode on in monday Labs).
 
 The app needs these fields mapped: productId, businessUnit, division, supplier, category, uom, leadTimeMonths, moq, mov, shelfLifeMonths.
+
+## 4a. JARC Fabric API (`FABRIC_API_KEY`): sales and inventory
+**Connected Dec 17, 2026.** Celina got the key from the JARC database app and gave it to Claude, who saved it on Render. It is **secret** and **read-only** (GET only).
+- **Where it lives:** Render → Environment → `FABRIC_API_KEY` (master copy). Optionally a copy in a laptop `.env`. Never in this repo, never in chat logs you share, and **never in a URL**: the API rejects a key in the query string with `400 TOKEN_IN_QUERY`. The app sends it as the header `Authorization: Bearer <key>`.
+- **Base URL** (not secret, default in `src/connectors/fabric.js`): `https://jarc-database.onrender.com/api/v1/external/fabric`. Endpoints: `/status`, `/{sales|inventory}/schema`, `/{sales|inventory}/export` (NDJSON stream), `/{sales|inventory}/records`. Limits: 60 requests per minute; sales exports are split into 92-day windows by the API.
+- **To replace the key** (sync error "JARC Fabric refused the API key", or the key was revoked or shared too widely):
+  1. Ask the administrator of the JARC database app (jarc-database) for a new external API key with access to the `sales` and `inventory` datasets.
+  2. Open Render → service `sales-and-operations-planning-b009` → **Environment** → `FABRIC_API_KEY` → **Edit**, paste the new key, then **Save, rebuild and deploy**.
+  3. Tell Claude. Claude opens the Integration page and runs **Sync** on JARC Fabric to check it.
+- Claude's cloud session needs the host `jarc-database.onrender.com` allowed (already added to the "sales-and-operations-planning" environment) to test the API directly.
 
 ## 5. Business Central via Microsoft Entra: SKIPPED for now
 Celina decided (Dec 15) to skip this until IT provides access. When it's resumed:

@@ -6,6 +6,10 @@ const json = (v, dflt) => { try { return v ? JSON.parse(v) : dflt; } catch { thr
 const mockMode = String(env.MOCK_MODE || '').toLowerCase() === 'true';
 
 module.exports = {
+  // Where stock and sales come from: 'fabric' (JARC Fabric API, the default once FABRIC_API_KEY is set)
+  // or 'bc' (Business Central OData; also the demo data). Override with PLAN_DATA_SOURCE.
+  dataSource: env.PLAN_DATA_SOURCE || (env.FABRIC_API_KEY && !mockMode ? 'fabric' : 'bc'),
+
   // Warehouses summed into Near Ex / Good Stock / Total Inventory (BC location code → column name).
   // Any location not listed in this file (Demo, Service, Swap, In Transit, Paranaque Warehouse 2, ...)
   // is left out of the report, as in the Power BI version.

@@ -10,6 +10,7 @@ const { get, storeKind } = require('../db');
 const DATASETS = require('../datasets');
 const bc = require('../connectors/bc');
 const monday = require('../connectors/monday');
+const fabric = require('../connectors/fabric');
 const mock = require('../connectors/mock');
 
 const BATCH = 1000;
@@ -17,17 +18,23 @@ const running = new Map(); // datasetId → runId (single Render instance)
 
 const mockMode = () => String(process.env.MOCK_MODE || '').toLowerCase() === 'true';
 
+const REAL = { bc, monday, fabric };
+const NAMES = { bc: 'Business Central', monday: 'monday.com', fabric: 'JARC Fabric' };
+// Sources with demo data. JARC Fabric has none: without its key it is simply "not configured".
+const HAS_DEMO = new Set(['bc', 'monday']);
+const demoAllowed = source => HAS_DEMO.has(source) && (mockMode() || process.env.ALLOW_DEMO_FALLBACK !== 'false');
+
 function connectorFor(source) {
-  const real = source === 'bc' ? bc : monday;
-  if (mockMode() || !real.configured()) return mockMode() || process.env.ALLOW_DEMO_FALLBACK !== 'false' ? mock.forSource(source) : null;
-  return real;
+  const real = REAL[source];
+  if (HAS_DEMO.has(source) && mockMode()) return mock.forSource(source);
+  if (real.configured()) return real;
+  return demoAllowed(source) ? mock.forSource(source) : null;
 }
 
 function connectionStatus(source) {
-  const real = source === 'bc' ? bc : monday;
-  if (mockMode()) return 'demo';
-  if (real.configured()) return 'connected';
-  return process.env.ALLOW_DEMO_FALLBACK === 'false' ? 'missing' : 'demo';
+  if (HAS_DEMO.has(source) && mockMode()) return 'demo';
+  if (REAL[source].configured()) return 'connected';
+  return demoAllowed(source) ? 'demo' : 'missing';
 }
 
 const keyOf = (rec, fields) => fields.map(f => String(rec[f] ?? '')).join('|');
@@ -65,7 +72,7 @@ async function execute(ds, runId, full, trigger) {
   const progress = async (extra = {}) => runs.updateOne({ _id: runId }, { $set: { stats, issues, ...extra } });
   try {
     const conn = connectorFor(ds.source);
-    if (!conn) throw new Error(`${ds.source === 'bc' ? 'Business Central' : 'monday.com'} credentials are not configured`);
+    if (!conn) throw new Error(`${NAMES[ds.source]} credentials are not configured`);
     const st = (await state.findOne({ _id: ds.id })) || {};
     const cursor = ds.mode === 'incremental' ? st.cursor ?? null : null;
     let maxCursor = cursor;

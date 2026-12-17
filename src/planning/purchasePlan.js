@@ -101,8 +101,14 @@ function assumptions() {
   return [
     { confirmed: true, text: 'Ending Inventory = Total Inventory (incl. Allocation and Bidding) + In-Transit + TieUp In − TieUp Out − Out of Stock − RR. Signs confirmed by Celina on Dec 15, 2026.' },
     { confirmed: false, text: `Near Ex = lots expiring within ${cfg.nearExMonths} months (PLAN_NEAR_EX_MONTHS). Possible NearEx / Possible Expiry: stock is used first-expiry-first-out at the current RR; whatever would still be on hand when a lot becomes Near Ex, or expires, is counted.` },
-    { confirmed: false, text: `Run rate split: Issuance Slip = ledger entry types ${cfg.issuanceEntryTypes.join(', ')}; Bidding = sales to customers ${codes(cfg.biddingCustomers)} (PLAN_BIDDING_CUSTOMERS); Regular = all other sales. Not yet confirmed how BC tells them apart.` },
-    { confirmed: false, text: 'In-Transit = outstanding quantity on open purchase order lines.' },
+    ...(cfg.dataSource === 'fabric' ? [
+      { confirmed: false, text: 'Stock and sales come from JARC Fabric (all companies added together). Stock = open item ledger entries in base UOM. Run rate = invoice lines in base UOM, cancelled invoices left out, credit memos subtracted; Bidding = sales type "Bidding", Regular = the rest. Checked Dec 17, 2026: matches the Power BI RR for 169 of 265 products; most differences look like the export being an older snapshot.' },
+      { confirmed: false, text: 'Issuance Slip is not in the JARC Fabric sales data yet, so RR Issuance Slip is 0.' },
+      { confirmed: false, text: 'In-Transit: open purchase orders are not in JARC Fabric yet, so In-Transit is 0.' },
+    ] : [
+      { confirmed: false, text: `Run rate split: Issuance Slip = ledger entry types ${cfg.issuanceEntryTypes.join(', ')}; Bidding = sales to customers ${codes(cfg.biddingCustomers)} (PLAN_BIDDING_CUSTOMERS); Regular = all other sales. Not yet confirmed how BC tells them apart.` },
+      { confirmed: false, text: 'In-Transit = outstanding quantity on open purchase order lines.' },
+    ]),
     { confirmed: false, text: `TieUp In / Out = stock at locations ${codes(cfg.tieUpInLocations)} / ${codes(cfg.tieUpOutLocations)}. Out of Stock has no BC source yet and is 0 (all three were 0 in the Power BI export).` },
     { confirmed: false, text: `Allocation / Bidding warehouses = locations ${codes(cfg.allocationLocations)} / ${codes(cfg.biddingLocations)} (PLAN_ALLOCATION_LOCATIONS, PLAN_BIDDING_LOCATIONS). Main warehouses: ${cfg.warehouses.map(w => `${w.name} (${w.code})`).join(', ')}.` },
     { confirmed: true, text: 'SOQ is shown raw (as in Power BI) and rounded up to a multiple of MOQ. MOV is shown but not applied yet.' },
@@ -117,12 +123,16 @@ async function build(db, now = new Date()) {
   const firstDay = win.previous[0] + '-01';
   const dayBefore = new Date(Date.parse(firstDay) - DAY).toISOString().slice(0, 10);
 
+  const fabric = cfg.dataSource === 'fabric';
   const [products, lots, purchases, ledger] = await Promise.all([
     db.collection('ref_products').find({ _active: true }).toArray(),
-    db.collection('bc_inventory_lots').find({ _active: true }).toArray(),
+    db.collection(fabric ? 'fabric_inventory_lots' : 'bc_inventory_lots').find({ _active: true }).toArray(),
     db.collection('bc_open_purchases').find({ _active: true }).toArray(),
-    db.collection('bc_item_ledger').find({ postingDate: { $gt: dayBefore } })
-      .project({ itemNo: 1, postingDate: 1, entryType: 1, quantity: 1, customerNo: 1 }).toArray(),
+    fabric
+      ? db.collection('fabric_sales').find({ postingDate: { $gt: dayBefore }, cancelled: { $ne: true } })
+        .project({ itemNo: 1, postingDate: 1, salesType: 1, quantity: 1 }).toArray()
+      : db.collection('bc_item_ledger').find({ postingDate: { $gt: dayBefore } })
+        .project({ itemNo: 1, postingDate: 1, entryType: 1, quantity: 1, customerNo: 1 }).toArray(),
   ]);
 
   // ---- run rates ----
@@ -133,13 +143,19 @@ async function build(db, now = new Date()) {
     const month = String(e.postingDate || '').slice(0, 7);
     const isCur = curSet.has(month), isPrev = prevSet.has(month);
     if (!isCur && !isPrev) continue;
-    const t = norm(e.entryType);
-    let kind;
-    if (issuance.has(t)) kind = 'iss';
-    else if (sales.has(t)) kind = bidders.has(e.customerNo) ? 'bid' : 'reg';
-    else continue;
+    let kind, out;
+    if (fabric) {
+      // JARC Fabric sales lines: base-UOM quantity, positive for invoices (credit memos carry their own sign)
+      kind = norm(e.salesType) === 'bidding' ? 'bid' : 'reg';
+      out = Number(e.quantity) || 0;
+    } else {
+      const t = norm(e.entryType);
+      if (issuance.has(t)) kind = 'iss';
+      else if (sales.has(t)) kind = bidders.has(e.customerNo) ? 'bid' : 'reg';
+      else continue;
+      out = -(Number(e.quantity) || 0); // outbound entries are negative in BC
+    }
     const a = rr.get(e.itemNo) || { reg: 0, bid: 0, iss: 0, prev: 0 };
-    const out = -(Number(e.quantity) || 0); // outbound entries are negative in BC
     if (isCur) a[kind] += out; else a.prev += out;
     rr.set(e.itemNo, a);
   }

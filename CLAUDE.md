@@ -13,14 +13,14 @@ Context handed over from a claude.ai chat (Dec 11–15, 2026). Read this before 
   - after each finished piece: commit, push to `main` (that redeploys Render automatically), then check the live app.
 - **Skipped for now (her decision, Dec 15): Microsoft Entra and Business Central.** Don't start them unless asked. Steps to resume are in `docs/CREDENTIALS.md` §5.
 - **No sample data (her decision, Dec 17).** `ALLOW_DEMO_FALLBACK=false` on Render: a source without credentials shows "Not configured" and Sync all skips it. The demo BC data was removed from Atlas. Never switch demo data back on in production; local demo runs must use the in-memory store.
-- **Where Claude runs:** a claude.ai cloud session has the Render and MongoDB Atlas connectors (Atlas is read-only). Its network allows the live app, Microsoft login and the BC API; add other hosts (e.g. api.monday.com) with `update_environment` when needed. A Claude Code session on someone's laptop has their `.env`, and needs `RENDER_API_KEY` for Render.
+- **Where Claude runs:** a claude.ai cloud session has the Render and MongoDB Atlas connectors (Atlas is read-only). Its network allows the live app, Microsoft login, the BC API, api.monday.com and jarc-database.onrender.com; add other hosts with `update_environment` when needed. A Claude Code session on someone's laptop has their `.env`, and needs `RENDER_API_KEY` for Render.
 - Commit `e8f82e0` shows as "Unverified" on GitHub (made from her laptop). She decided to leave it; never rewrite history on `main`.
 
 ## Goal
 Replace her Power BI "Purchase Plan" report (and the team's monthly S&OP Excel file) with a web app.
 - **Stack:** Node.js (Express) + MongoDB (Atlas) + Render, code on GitHub.
 - **Repo:** `jarcsys-collab/Sales-and-Operations-Planning` (private). **Live app:** https://sales-and-operations-planning-b009.onrender.com (sign-in details: `docs/CREDENTIALS.md` §1).
-- **Transaction data** comes from **Microsoft Business Central** (online, OData v4 + Entra ID client credentials).
+- **Transaction data** (sales, stock) comes from **JARC Fabric** (read-only API over the BC data, connected Dec 17). A direct **Microsoft Business Central** connection (OData v4 + Entra ID) is built but skipped for now.
 - **Reference / master data** comes from **monday.com** (GraphQL API).
 
 ## Status
@@ -70,6 +70,12 @@ Replace her Power BI "Purchase Plan" report (and the team's monthly S&OP Excel f
 - **Lead time and shelf life are NOT on the board** (no column holds the export's values; the SL columns "MFG TO EXPIRY SL", "GUARANTEED SL" and "ACCEPTED SL" are different numbers). Options offered Dec 17: add "Lead Time (months)" / "Shelf Life (months)" number columns to the board (picked up automatically by title), or load the Power BI export values. **She chose to leave it for now**; don't raise it again unless she asks. Until then they are 0, so Safety Stock is 0.
 - The token is stored on Render only (`MONDAY_API_TOKEN`). It is a personal monday token (scope me:write); if that person leaves, create a new one (`docs/CREDENTIALS.md` §4).
 
+**Done: JARC Fabric connected (Dec 17, 2026): real sales and stock.** Source `fabric` (`src/connectors/fabric.js`), the read-only external API of the JARC database app (`jarc-database.onrender.com`), which republishes BC data for all companies (MEDTEK PH, MAN PHARMA, JARCET, MDX). Key: `FABRIC_API_KEY` on Render only (`docs/CREDENTIALS.md` §4a); it goes in the `Authorization: Bearer` header, **never in a URL**.
+- `fabric_inventory` (snapshot): open item ledger entries, summed per company+item+location+lot (about 2,900 lots). `fabric_sales` (incremental by invoice date): invoice and credit memo lines, base-UOM qty; full refresh = last 7 months, incremental re-reads from 35 days before the last date to catch cancellations.
+- The Purchase Plan uses Fabric when the key is set (`PLAN_DATA_SOURCE`, default `fabric`; `bc` = BC/demo path, used by `npm run verify:plan`). Main warehouses on Render: PRQ01 Parañaque, CDO01, CEB01, DVO01 (`PLAN_WAREHOUSES` in `render.yaml`); every other location (OVF01, CRK*, *-OBS, *-DM*, *-SU*, *-TUI/TUO, IN-TRANSIT, REG1–4, SWAP, PRQ-SAL/DEF/EVA/ADMIN, ...) is left out, as in Power BI.
+- RR from Fabric: cancelled invoices excluded; credit memos subtracted (their qty carries its sign); Bidding = `sales_type` "Bidding", Regular = the rest. Checked against the Power BI export (Sep–Nov 2026): 169 of 265 products match exactly (e.g. 807-ABB-NOW-001 RR 1,433); the rest look like snapshot timing. **Issuance Slip and open POs (In-Transit) are not in Fabric**, so they are 0. Tie-up locations left unset (Power BI had 0).
+- Stock doesn't match the export exactly: the export is an older snapshot.
+
 **Datasets** (defined in `src/datasets.js`; BC field names are configurable there):
 
 | id | source | collection | mode | key |
@@ -79,6 +85,8 @@ Replace her Power BI "Purchase Plan" report (and the team's monthly S&OP Excel f
 | bc_inventory_lots | bc | bc_inventory_lots | snapshot | itemNo+location+lotNo |
 | bc_item_ledger | bc | bc_item_ledger | incremental (Entry_No) | entryNo |
 | bc_open_purchases | bc | bc_open_purchases | snapshot | documentNo+lineNo |
+| fabric_inventory | fabric | fabric_inventory_lots | snapshot | company+itemNo+location+lotNo |
+| fabric_sales | fabric | fabric_sales | incremental (invoice date) | company+invoiceNo+lineNo+docType |
 
 ## Next steps, in order
 1. ~~Push to GitHub~~ (done; the repo is now `jarcsys-collab/Sales-and-Operations-Planning`).
@@ -106,6 +114,8 @@ Step-by-step instructions for getting or changing each credential are in **`docs
 | `BC_*` | Render, empty | Fill after the Entra app registration. |
 | `MONDAY_API_TOKEN` | Render only | Set Dec 17. |
 | `MONDAY_BOARD_ID`, `MONDAY_COLUMN_MAP` | `render.yaml` | Not secret. |
+| `FABRIC_API_KEY` | Render only | JARC Fabric sales + inventory, read-only. Set Dec 17. Bearer header only, never in a URL. |
+| `PLAN_WAREHOUSES` | `render.yaml` | PRQ01, CDO01, CEB01, DVO01. |
 | `RENDER_API_KEY` | her `.env` only (not created yet) | Only for laptop Claude sessions; this cloud session uses the Render connector instead. |
 
 ## Purchase Plan logic (reverse-engineered from her export; matches all 270 rows)
@@ -157,6 +167,7 @@ src/db.js                   MongoDB connection (+ in-memory demo store)
 src/datasets.js             dataset registry + BC field mapping
 src/connectors/bc.js        Business Central OAuth + OData paging/retry
 src/connectors/monday.js    monday GraphQL paging, column map (by ID or title), one row per Product ID
+src/connectors/fabric.js    JARC Fabric API: NDJSON export streaming (sales, inventory)
 src/connectors/mock.js      demo data from the Purchase Plan export
 src/sync/engine.js          upsert engine, run log, locking
 src/routes/integrations.js  GET /api/integrations, POST /sync, GET /runs
