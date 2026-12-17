@@ -18,9 +18,9 @@ services:
         sync: false
       - key: SYNC_API_KEY
         generateValue: true
-      # Demo data until Business Central and monday are connected; set to "false" then
+      # No sample data (Dec 17): sources without credentials are skipped, not faked
       - key: ALLOW_DEMO_FALLBACK
-        value: "true"
+        value: "false"
       - key: BC_TENANT_ID
         sync: false
       - key: BC_CLIENT_ID

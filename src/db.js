@@ -80,6 +80,8 @@ function memoryCollection() {
     countDocuments: async (q = {}) => docs.filter(x => match(x, q)).length,
     updateOne: async (f, u, o) => updateOne(f, u, o),
     updateMany: async (f, u) => updateMany(f, u),
+    deleteMany: async (q = {}) => { const before = docs.length; for (let i = docs.length - 1; i >= 0; i--) if (match(docs[i], q)) docs.splice(i, 1); return { deletedCount: before - docs.length }; },
+    deleteOne: async (q = {}) => { const i = docs.findIndex(x => match(x, q)); if (i >= 0) docs.splice(i, 1); return { deletedCount: i >= 0 ? 1 : 0 }; },
     bulkWrite: async ops => {
       const res = { upsertedCount: 0, modifiedCount: 0, matchedCount: 0 };
       for (const op of ops) {

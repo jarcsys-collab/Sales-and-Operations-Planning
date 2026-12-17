@@ -318,7 +318,8 @@ async function sync(body) {
   const j = await res.json();
   if (!res.ok) return toast(j.error || 'Sync failed to start');
   const started = j.runs.filter(r => r.runId && !r.alreadyRunning).length;
-  toast(started ? `Started ${started} sync${started > 1 ? 's' : ''} (${body.full ? 'full refresh' : 'incremental'})` : 'Already running');
+  const skip = (j.skipped || []).length ? ` · ${j.skipped.length} skipped (not configured)` : '';
+  toast((started ? `Started ${started} sync${started > 1 ? 's' : ''} (${body.full ? 'full refresh' : 'incremental'})` : (skip ? 'Nothing to sync' : 'Already running')) + skip);
   load();
 }
 
