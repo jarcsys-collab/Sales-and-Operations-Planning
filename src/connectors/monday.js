@@ -98,10 +98,27 @@ function toRecord(item, map) {
   }
   if (!rec.productId) rec.productId = map.productId ? null : rec.productName || null; // no ID column → name is the key
   rec.mondayItemId = item.id;
+  rec.mondayGroup = item.group?.title || null;
   return rec;
 }
 
-const ITEM_FIELDS = 'cursor items { id name column_values { id text } }';
+const ITEM_FIELDS = 'cursor items { id name group { title } column_values { id text } }';
+
+// One record per Product ID. The board keeps extra rows for the same ID (e.g. a "(copy)" row with
+// another UOM in "PRODUCT UOM RETAIN"); like the Power BI report, the main row wins:
+// group ACTIVE, then FOR VALIDATION, then other groups, then inactive/archive groups; a "(copy)" row last.
+const LOW_GROUPS = /inactive|archive|duplicate/i;
+const rank = r => (/^active$/i.test(r.mondayGroup) ? 0 : /^for validation$/i.test(r.mondayGroup) ? 1 : LOW_GROUPS.test(r.mondayGroup) ? 3 : 2) * 2
+  + (/\(copy\)\s*$/i.test(r.productName) ? 1 : 0);
+function dedupe(records) {
+  const best = new Map(), noKey = [];
+  for (const r of records) {
+    if (!r.productId) { noKey.push(r); continue; }
+    const cur = best.get(r.productId);
+    if (!cur || rank(r) < rank(cur)) best.set(r.productId, r);
+  }
+  return { records: [...best.values(), ...noKey], dropped: records.length - best.size - noKey.length };
+}
 
 async function* pages(limit = 500) {
   const board = await boardInfo();
@@ -116,8 +133,11 @@ async function* pages(limit = 500) {
   }
 }
 
+// Whole board in one go (a few thousand items), so duplicates can be resolved before the upsert.
 async function* fetchPages() {
-  for await (const p of pages()) yield p.records;
+  const all = [];
+  for await (const p of pages()) all.push(...p.records);
+  yield dedupe(all).records;
 }
 
 // For the preview endpoint: board, its columns, the mapping in use, missing fields and sample rows.
@@ -129,9 +149,9 @@ async function preview(n = 10) {
       mapping: FIELDS_ORDER.map(f => ({ field: f, columnId: p.map[f] || null, columnTitle: p.board.columns.find(c => c.id === p.map[f])?.title || null })),
       missingFields: FIELDS_ORDER.filter(f => !p.map[f]),
       unusedColumns: p.board.columns.filter(c => !mapped.has(c.id) && c.id !== 'name').map(c => ({ id: c.id, title: c.title, type: c.type })),
-      sample: p.records,
+      sample: dedupe(p.records).records,
     };
   }
 }
 
-module.exports = { name: 'monday.com', configured, fetchPages, preview, preMapped: true };
+module.exports = { name: 'monday.com', configured, fetchPages, preview, dedupe, preMapped: true };

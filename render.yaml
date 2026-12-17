@@ -33,7 +33,9 @@ services:
         sync: false
       - key: MONDAY_API_TOKEN
         sync: false
+      # Product Database - JARC (https://jarcgroup.monday.com/boards/381293194)
       - key: MONDAY_BOARD_ID
-        sync: false
+        value: "381293194"
+      # App field -> monday column ID on that board (checked against the Power BI export, Dec 17)
       - key: MONDAY_COLUMN_MAP
-        sync: false
+        value: '{"productId":"text96","businessUnit":"color_mksn7991","division":"status8","supplier":"dropdown_mkr6fwx0","category":"status7","uom":"sku","moq":"text069","mov":"text6"}'

@@ -46,6 +46,8 @@ Format: `mongodb+srv://snop_app:PASSWORD@snop.r8piuhd.mongodb.net/`
 - **Network access:** `0.0.0.0/0` must stay in Atlas → **Network Access**, because Render has no fixed IP address.
 
 ## 4. monday.com (`MONDAY_API_TOKEN`, `MONDAY_BOARD_ID`, `MONDAY_COLUMN_MAP`)
+**Connected Dec 17, 2026.** Board ID and column map are set in `render.yaml`; only the token is secret (Render only). Use the steps below to replace the token, e.g. if it stops working (sync error "rejected the API token") or its owner leaves.
+
 **API token:**
 1. Sign in to monday.com → click your **profile picture** (top right) → **Developers**.
 2. **My access tokens** → **Show** → **Copy**. The token acts with that person's permissions, so use an account that can see the product-master board.

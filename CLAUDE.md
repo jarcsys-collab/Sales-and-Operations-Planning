@@ -11,7 +11,8 @@ Context handed over from a claude.ai chat (Dec 11–15, 2026). Read this before 
   - change only what was asked;
   - keep every earlier fix, for example pinned table headers;
   - after each finished piece: commit, push to `main` (that redeploys Render automatically), then check the live app.
-- **Skipped for now (her decision, Dec 15): Microsoft Entra and Business Central.** Don't start them unless asked. The app runs on demo data meanwhile. Steps to resume are in `docs/CREDENTIALS.md` §5.
+- **Skipped for now (her decision, Dec 15): Microsoft Entra and Business Central.** Don't start them unless asked. Steps to resume are in `docs/CREDENTIALS.md` §5.
+- **No sample data (her decision, Dec 17).** `ALLOW_DEMO_FALLBACK=false` on Render: a source without credentials shows "Not configured" and Sync all skips it. The demo BC data was removed from Atlas. Never switch demo data back on in production; local demo runs must use the in-memory store.
 - **Where Claude runs:** a claude.ai cloud session has the Render and MongoDB Atlas connectors (Atlas is read-only). Its network allows the live app, Microsoft login and the BC API; add other hosts (e.g. api.monday.com) with `update_environment` when needed. A Claude Code session on someone's laptop has their `.env`, and needs `RENDER_API_KEY` for Render.
 - Commit `e8f82e0` shows as "Unverified" on GitHub (made from her laptop). She decided to leave it; never rewrite history on `main`.
 
@@ -60,6 +61,14 @@ Replace her Power BI "Purchase Plan" report (and the team's monthly S&OP Excel f
 - Still assumed: In-Transit = open PO outstanding qty. TieUp In/Out = stock at `PLAN_TIEUP_*_LOCATIONS` (empty, so 0). OutOfStock = 0. Allocation/Bidding warehouse codes are unset. Real BC location codes for the 4 warehouses are unknown (demo uses PQE/CDO/CEB/DVO).
 - **Caution:** with `MONGODB_URI` in `.env`, `npm run demo` writes demo data to Atlas. For local demo tests, set `MONGODB_URI` to empty.
 
+
+**Done: monday.com connected (Dec 17, 2026).** Board **Product Database - JARC** (`381293194`, workspace jarcgroup), about 3,750 items in 11 groups.
+- Column map (in `render.yaml`): productId = "New Product Id" (`text96`), businessUnit = "Business Unit 2026" (`color_mksn7991`), division = the column titled "Business Unit" (`status8`, it holds division names), supplier = "Supplier", category = "Regular / Special" (`status7`), uom = "UOM" (`sku`), moq = "MOQ (Minimum Order Quantity)" (`text069`), mov = "MOV (Minimum Order Value)" (`text6`). Checked against the Power BI export: all 265 products match on every one of these fields.
+- One record per Product ID (`src/connectors/monday.js` `dedupe`): group ACTIVE, then FOR VALIDATION, then other groups, then inactive/archive/duplicate groups; a "(copy)" row only if nothing else. That matches Power BI and fixes the 4 duplicate IDs. Items without a Product ID (about 450) are skipped. Each record also stores `mondayItemId` and `mondayGroup`.
+- `GET /api/integrations/monday/preview?n=10` shows the mapping, unmapped columns and sample products.
+- **Lead time and shelf life are NOT on the board** (no column holds the export's values; the SL columns "MFG TO EXPIRY SL", "GUARANTEED SL" and "ACCEPTED SL" are different numbers). Ask Celina where they come from; until then they are 0, so Safety Stock is 0.
+- The token is stored on Render only (`MONDAY_API_TOKEN`). It is a personal monday token (scope me:write); if that person leaves, create a new one (`docs/CREDENTIALS.md` §4).
+
 **Datasets** (defined in `src/datasets.js`; BC field names are configurable there):
 
 | id | source | collection | mode | key |
@@ -75,12 +84,11 @@ Replace her Power BI "Purchase Plan" report (and the team's monthly S&OP Excel f
 2. ~~MongoDB Atlas~~ (done; cluster "SNOP", connection string in her local `.env`).
 3. ~~Render~~ (live Dec 15): https://sales-and-operations-planning-b009.onrender.com, service `srv-dcgca1g473hc739qh15g`, auto-deploys on every push to `main`. Sign-in user `celina`. Blueprint `exs-dcgc13egekts73efurhg` in workspace "Jarc" (`tea-dc35jou7bikc73c5s91g`). Her decisions (Dec 15):
    - web service only: Singapore, free plan. **No nightly cron** (she dropped it to avoid cost; she presses Sync all). To add it back, restore the cron block in `render.yaml` after asking her about the cost.
-   - `ALLOW_DEMO_FALLBACK=true` in `render.yaml` until BC and monday are connected.
-   - **Before the first real BC sync:** clear the demo data from the Atlas `snop` database (ask her first). The demo item-ledger entries would otherwise stay mixed in, because the ledger syncs incrementally by Entry No. Then set `ALLOW_DEMO_FALLBACK` to `"false"`.
+   - `ALLOW_DEMO_FALLBACK=false` since Dec 17 (no sample data).
+   - Demo BC data was cleared from Atlas on Dec 17 (`POST /api/integrations/clear-demo`), so the first real BC sync starts clean.
 4. ~~Verify the live URL~~ (done: health OK on MongoDB, sign-in enforced, demo data in Atlas). She chose (Dec 15) to keep the current `snop_app` password; it was shown in chat. Don't push her on it again, but it must change if anyone outside her team may have seen it.
-5. **Connect BC and monday.** BC/Entra **skipped for now** (see above). monday.com can be done any time: `docs/CREDENTIALS.md` §4. Earlier BC notes: she doesn't have the BC/Entra credentials yet. When she's ready: she creates the Entra app registration (Dynamics 365 Business Central → Application → API.ReadWrite.All, admin consent, client secret), enables it in BC → Microsoft Entra Applications with D365 READ, then gives Claude `BC_TENANT_ID`, `BC_CLIENT_ID`, `BC_ENVIRONMENT`, `BC_COMPANY` (and the secret, or types it into Render herself). Claude saves them on Render and tests the connection. This cloud environment already allows login.microsoftonline.com and api.businesscentral.dynamics.com. Azure CLI device-code sign-in was tried twice and timed out; the portal steps are simpler for her.
+5. **Connect BC** (monday done Dec 17). BC/Entra **skipped for now** (see above). Earlier BC notes: she doesn't have the BC/Entra credentials yet. When she's ready: she creates the Entra app registration (Dynamics 365 Business Central → Application → API.ReadWrite.All, admin consent, client secret), enables it in BC → Microsoft Entra Applications with D365 READ, then gives Claude `BC_TENANT_ID`, `BC_CLIENT_ID`, `BC_ENVIRONMENT`, `BC_COMPANY` (and the secret, or types it into Render herself). Claude saves them on Render and tests the connection. This cloud environment already allows login.microsoftonline.com and api.businesscentral.dynamics.com. Azure CLI device-code sign-in was tried twice and timed out; the portal steps are simpler for her.
    - the BC admin registers an Entra ID app and publishes the OData web services (`items`, `OpenItemLedgerEntries`, `ItemLedgerEntries`, `PurchaseLines`);
-   - monday needs an API token, the board ID, and `MONDAY_COLUMN_MAP`.
 6. ~~Module 2: the Purchase Plan screen~~ (done). After BC is connected, set the real location codes and the run-rate split (`PLAN_*` env vars).
 7. **Later:** a Dashboard, and monthly plan snapshots so months can be compared.
 
@@ -93,9 +101,10 @@ Step-by-step instructions for getting or changing each credential are in **`docs
 | `MONGODB_DB` | `render.yaml` | `snop` |
 | `APP_USER` / `APP_PASSWORD` | Render only | User `celina`; Claude generated the password on Dec 15. She should save it in her password manager and may add it to her `.env`. |
 | `SYNC_API_KEY` | Render (auto-generated) | Only needed if the nightly cron comes back. |
-| `ALLOW_DEMO_FALLBACK` | `render.yaml` | `"true"` until BC and monday are connected. |
+| `ALLOW_DEMO_FALLBACK` | `render.yaml` | `"false"` (no sample data, Dec 17). |
 | `BC_*` | Render, empty | Fill after the Entra app registration. |
-| `MONDAY_*` | Render, empty | Fill once she has the token, board ID and column map. |
+| `MONDAY_API_TOKEN` | Render only | Set Dec 17. |
+| `MONDAY_BOARD_ID`, `MONDAY_COLUMN_MAP` | `render.yaml` | Not secret. |
 | `RENDER_API_KEY` | her `.env` only (not created yet) | Only for laptop Claude sessions; this cloud session uses the Render connector instead. |
 
 ## Purchase Plan logic (reverse-engineered from her export; matches all 270 rows)
@@ -121,7 +130,7 @@ Step-by-step instructions for getting or changing each credential are in **`docs
 2. ~~Possible NearEx / Expiry~~ (FEFO assumption accepted). Is 6 months the right Near Ex window?
 3. ~~SOQ rounding~~ (both columns shown). Should MOV be applied, and how (price per unit)?
 4. In BC, how are Regular, Bidding and Issuance Slip told apart: document type, customer group, dimension or location?
-5. Which monday board holds the product master, and what are its column IDs?
+5. ~~Which monday board~~ (Product Database - JARC). **Where do Lead Time and Shelf Life come from?** They aren't on the board.
 6. Who uses the app: only her, or her team too (per-email access like her other portal)?
 
 ## Data issues found
@@ -146,7 +155,7 @@ server.js                   Express app, auth, static, boot
 src/db.js                   MongoDB connection (+ in-memory demo store)
 src/datasets.js             dataset registry + BC field mapping
 src/connectors/bc.js        Business Central OAuth + OData paging/retry
-src/connectors/monday.js    monday GraphQL paging + column map
+src/connectors/monday.js    monday GraphQL paging, column map (by ID or title), one row per Product ID
 src/connectors/mock.js      demo data from the Purchase Plan export
 src/sync/engine.js          upsert engine, run log, locking
 src/routes/integrations.js  GET /api/integrations, POST /sync, GET /runs
