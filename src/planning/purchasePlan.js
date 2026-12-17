@@ -106,6 +106,8 @@ function assumptions() {
     { confirmed: false, text: `TieUp In / Out = stock at locations ${codes(cfg.tieUpInLocations)} / ${codes(cfg.tieUpOutLocations)}. Out of Stock has no BC source yet and is 0 (all three were 0 in the Power BI export).` },
     { confirmed: false, text: `Allocation / Bidding warehouses = locations ${codes(cfg.allocationLocations)} / ${codes(cfg.biddingLocations)} (PLAN_ALLOCATION_LOCATIONS, PLAN_BIDDING_LOCATIONS). Main warehouses: ${cfg.warehouses.map(w => `${w.name} (${w.code})`).join(', ')}.` },
     { confirmed: true, text: 'SOQ is shown raw (as in Power BI) and rounded up to a multiple of MOQ. MOV is shown but not applied yet.' },
+    { confirmed: true, text: `Products come from the monday.com Product Database board: Regular / Special = ${cfg.categories.join(' or ')}, groups ${cfg.mondayGroups.length ? cfg.mondayGroups.join(' and ') : 'all'} (PLAN_MONDAY_GROUPS), one row per Product ID. This reproduces the Power BI product list.` },
+    { confirmed: false, text: 'Lead Time and Shelf Life are not on the monday board yet, so they show 0 and Safety Stock / Reorder Point are 0 until a source is set.' },
   ];
 }
 
@@ -167,9 +169,12 @@ async function build(db, now = new Date()) {
 
   // ---- rows ----
   const cats = new Set(cfg.categories.map(c => c.toUpperCase()));
+  const groups = new Set(cfg.mondayGroups.map(g => g.toUpperCase()));
   const rows = [];
   for (const p of products) {
     if (!cats.has(String(p.category || '').toUpperCase())) continue;
+    // monday group filter; records without a group (demo data) are kept
+    if (groups.size && p.mondayGroup && !groups.has(String(p.mondayGroup).toUpperCase())) continue;
     const r = rr.get(p.productId) || { reg: 0, bid: 0, iss: 0, prev: 0 };
     const i = inv.get(p.productId) || { near: {}, good: {}, allocation: 0, bidding: 0, tieUpIn: 0, tieUpOut: 0, lots: [] };
     const lt = Number(p.leadTimeMonths) || 0, moq = Number(p.moq) || 0;

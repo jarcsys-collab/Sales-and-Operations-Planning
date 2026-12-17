@@ -25,6 +25,10 @@ module.exports = {
   // Report filter on the product master's category (regular_special in Power BI).
   categories: list(env.PLAN_CATEGORIES, ['ROUTINE BASED', 'ROUTINE']),
 
+  // Report filter on the monday group, like Power BI: only these groups of the Product Database board.
+  // (Checked Dec 17 2026: ACTIVE + FOR VALIDATION reproduces the export's 265 products.) Empty = all groups.
+  mondayGroups: list(env.PLAN_MONDAY_GROUPS, ['ACTIVE', 'FOR VALIDATION']),
+
   // ASSUMPTION (suggested rule, accepted Dec 15 2026): a lot is Near Ex when it expires within this many months.
   nearExMonths: Number(env.PLAN_NEAR_EX_MONTHS || 6),
 
