@@ -183,8 +183,9 @@ const SRC = {
   bc: { name: 'Business Central', sub: 'Transactions', icon: 'building-2' },
   monday: { name: 'monday.com', sub: 'Reference Data', icon: 'table-2' },
   fabric: { name: 'JARC Fabric', sub: 'Sales & Inventory', icon: 'database' },
+  fabric2: { name: 'JARC Fabric S&OP2', sub: 'Issuance, Purchasing & Orders', icon: 'database-zap' },
 };
-const DS_ICON = { monday_products: 'package', bc_items: 'boxes', bc_inventory_lots: 'warehouse', bc_item_ledger: 'receipt-text', bc_open_purchases: 'truck', fabric_inventory: 'warehouse', fabric_sales: 'chart-line' };
+const DS_ICON = { monday_products: 'package', bc_items: 'boxes', bc_inventory_lots: 'warehouse', bc_item_ledger: 'receipt-text', bc_open_purchases: 'truck', fabric_inventory: 'warehouse', fabric_sales: 'chart-line', fabric_issuance: 'clipboard-list', fabric_purchase_orders: 'shopping-cart', fabric_receiving: 'package-check', fabric_sales_orders: 'file-text', fabric_customer_ledger: 'book-open' };
 const STATUS_ICON = { success: 'check-circle-2', failed: 'alert-circle', running: 'loader-2', never: 'circle-dashed', connected: 'plug', demo: 'flask-conical', missing: 'plug-zap' };
 const state = { mode: 'incremental', fDataset: '', fStatus: '', data: null, timer: null };
 

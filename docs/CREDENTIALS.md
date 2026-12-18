@@ -14,7 +14,7 @@ Claude: read this whenever a task needs an account, key or password. Walk the pe
 | GitHub | org `jarcsys-collab`, repo `Sales-and-Operations-Planning` (private) | Code. Every push to `main` redeploys the live app. |
 | Render | workspace "Jarc" (owner login: the jarcsys Gmail) | Hosts the live app: https://sales-and-operations-planning-b009.onrender.com |
 | MongoDB Atlas | org "Jarc's Org", project **SNOP**, cluster **SNOP** | Database `snop` |
-| JARC Fabric API | key issued by the JARC database app (jarc-database on Render) | Read-only sales and inventory for the Purchase Plan |
+| JARC Fabric API | two keys issued by the JARC database app (jarc-database on Render) | Read-only. Key "S&OP": sales, inventory. Key "S&OP2": issuance, purchase orders, receiving reports, sales orders, customer ledger |
 | Claude connectors | Render and MongoDB Atlas (claude.ai → Settings → Connectors) | Let Claude manage Render and read Atlas. The Atlas connector is read-only: creating users, changing network access or clusters is done by a person in the Atlas website. |
 
 ---
@@ -68,6 +68,7 @@ The app needs these fields mapped: productId, businessUnit, division, supplier, 
   1. Ask the administrator of the JARC database app (jarc-database) for a new external API key with access to the `sales` and `inventory` datasets.
   2. Open Render → service `sales-and-operations-planning-b009` → **Environment** → `FABRIC_API_KEY` → **Edit**, paste the new key, then **Save, rebuild and deploy**.
   3. Tell Claude. Claude opens the Integration page and runs **Sync** on JARC Fabric to check it.
+- **Second key "S&OP2"** (`FABRIC_SOP2_API_KEY`, set Dec 18, 2026, Render only): datasets `issuance`, `purchaseOrders`, `receivingReport`, `salesOrders`, `customerLedger`. Same rules (Bearer header, never in a URL); replace it the same way. Each key may run only one export at a time; the app queues them.
 - Claude's cloud session needs the host `jarc-database.onrender.com` allowed (already added to the "sales-and-operations-planning" environment) to test the API directly.
 
 ## 5. Business Central via Microsoft Entra: SKIPPED for now

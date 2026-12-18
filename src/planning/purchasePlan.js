@@ -103,7 +103,7 @@ function assumptions() {
     { confirmed: false, text: `Near Ex = lots expiring within ${cfg.nearExMonths} months (PLAN_NEAR_EX_MONTHS). Possible NearEx / Possible Expiry: stock is used first-expiry-first-out at the current RR; whatever would still be on hand when a lot becomes Near Ex, or expires, is counted.` },
     ...(cfg.dataSource === 'fabric' ? [
       { confirmed: false, text: 'Stock and sales come from JARC Fabric (all companies added together). Stock = open item ledger entries in base UOM. Run rate = invoice lines in base UOM, cancelled invoices left out, credit memos subtracted; Bidding = sales type "Bidding", Regular = the rest. Checked Dec 17, 2026: matches the Power BI RR for 169 of 265 products; most differences look like the export being an older snapshot.' },
-      { confirmed: false, text: 'Issuance Slip is not in the JARC Fabric sales data yet, so RR Issuance Slip is 0.' },
+      { confirmed: false, text: 'RR Issuance Slip = issuance slip quantities from JARC Fabric (key S&OP2), all reasons (FOC, demo, replacement, QA, ...) and all warehouses. Power BI showed 0 for every product, so this differs from the old report. Confirm which reasons count as demand.' },
       { confirmed: false, text: 'In-Transit: open purchase orders are not in JARC Fabric yet, so In-Transit is 0.' },
     ] : [
       { confirmed: false, text: `Run rate split: Issuance Slip = ledger entry types ${cfg.issuanceEntryTypes.join(', ')}; Bidding = sales to customers ${codes(cfg.biddingCustomers)} (PLAN_BIDDING_CUSTOMERS); Regular = all other sales. Not yet confirmed how BC tells them apart.` },
@@ -158,6 +158,20 @@ async function build(db, now = new Date()) {
     const a = rr.get(e.itemNo) || { reg: 0, bid: 0, iss: 0, prev: 0 };
     if (isCur) a[kind] += out; else a.prev += out;
     rr.set(e.itemNo, a);
+  }
+  // JARC Fabric issuance slips (key S&OP2) → RR Issuance Slip
+  if (fabric) {
+    const slips = await db.collection('fabric_issuance').find({ _active: true, issueDate: { $gt: dayBefore } })
+      .project({ itemNo: 1, issueDate: 1, quantity: 1 }).toArray();
+    for (const e of slips) {
+      const month = String(e.issueDate).slice(0, 7);
+      const isCur = curSet.has(month), isPrev = prevSet.has(month);
+      if (!isCur && !isPrev) continue;
+      const a = rr.get(e.itemNo) || { reg: 0, bid: 0, iss: 0, prev: 0 };
+      const q = Math.abs(Number(e.quantity) || 0);
+      if (isCur) a.iss += q; else a.prev += q;
+      rr.set(e.itemNo, a);
+    }
   }
 
   // ---- inventory by location bucket ----

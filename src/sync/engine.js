@@ -18,8 +18,8 @@ const running = new Map(); // datasetId → runId (single Render instance)
 
 const mockMode = () => String(process.env.MOCK_MODE || '').toLowerCase() === 'true';
 
-const REAL = { bc, monday, fabric };
-const NAMES = { bc: 'Business Central', monday: 'monday.com', fabric: 'JARC Fabric' };
+const REAL = { bc, monday, fabric, fabric2: fabric.sop2 };
+const NAMES = { bc: 'Business Central', monday: 'monday.com', fabric: 'JARC Fabric', fabric2: 'JARC Fabric S&OP2' };
 // Sources with demo data. JARC Fabric has none: without its key it is simply "not configured".
 const HAS_DEMO = new Set(['bc', 'monday']);
 const demoAllowed = source => HAS_DEMO.has(source) && (mockMode() || process.env.ALLOW_DEMO_FALLBACK !== 'false');
@@ -90,6 +90,7 @@ async function execute(ds, runId, full, trigger) {
     for await (const page of conn.fetchPages(ds, { cursor, full })) {
       const recs = conn.preMapped ? page : page.map(ds.map);
       for (const r of recs) {
+        if (!r) { stats.skipped++; continue; } // map() returned null: blank/placeholder source row
         if (ds.key.some(k => r[k] == null || r[k] === '')) { stats.skipped++; issues.missingKey++; continue; }
         if (ds.cursorField && (maxCursor == null || r[ds.cursorField] > maxCursor)) maxCursor = r[ds.cursorField];
         const k = keyOf(r, ds.key);

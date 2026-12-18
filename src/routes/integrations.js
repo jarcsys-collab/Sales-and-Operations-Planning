@@ -5,7 +5,7 @@ const engine = require('../sync/engine');
 const monday = require('../connectors/monday');
 
 const router = express.Router();
-const SOURCES = { bc: 'Business Central', monday: 'monday.com', fabric: 'JARC Fabric' };
+const SOURCES = { bc: 'Business Central', monday: 'monday.com', fabric: 'JARC Fabric', fabric2: 'JARC Fabric S&OP2' };
 
 // Overview for the Integration page: each dataset with its latest run and record counts.
 router.get('/', async (req, res, next) => {

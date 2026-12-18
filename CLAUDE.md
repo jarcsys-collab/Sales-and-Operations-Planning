@@ -76,6 +76,11 @@ Replace her Power BI "Purchase Plan" report (and the team's monthly S&OP Excel f
 - RR from Fabric: cancelled invoices excluded; credit memos subtracted (their qty carries its sign); Bidding = `sales_type` "Bidding", Regular = the rest. Checked against the Power BI export (Sep–Nov 2026): 169 of 265 products match exactly (e.g. 807-ABB-NOW-001 RR 1,433); the rest look like snapshot timing. **Issuance Slip and open POs (In-Transit) are not in Fabric**, so they are 0. Tie-up locations left unset (Power BI had 0).
 - Stock doesn't match the export exactly: the export is an older snapshot.
 
+**Done: JARC Fabric second key "S&OP2" (Dec 18, 2026).** Source `fabric2` (`fabric.sop2` in `src/connectors/fabric.js`), key `FABRIC_SOP2_API_KEY` on Render only. Datasets: `fabric_issuance` (snapshot, full history; ~3,600 placeholder rows with item "0"/blank skipped), `fabric_purchase_orders` (snapshot, full history, ~21,000 lines), `fabric_receiving` (snapshot, ~6,300), `fabric_sales_orders` (incremental, last 12 months; header lines without an item skipped), `fabric_customer_ledger` (incremental, last 12 months, ~85,000 rows). Issuance and sales orders have no unique business key, so they use the API row id (`rowId`).
+- The connector queues exports per key (the API allows one at a time) and resumes a 10-minute-cut export from its cursor. A full sync of all five takes about 10 minutes.
+- **Purchase Plan:** RR Issuance Slip now = Fabric issuance quantities (all reasons, all warehouses). Power BI showed 0 for every product, so ask which reasons count as demand. Open PO quantity is NOT used for In-Transit: old Released POs never closed (e.g. 807-ABB-NOW-001 shows 203,907 open) and it matched Manual InTransit on only ~60 of 264 products; In-Transit stays manual.
+- **Freshness (Dec 18 /status):** issuance up to Nov 9 (thin after Aug: 66 rows in Sep, 9 in Oct, 1 in Nov), purchase orders to Oct 20, sales orders effectively Feb–Mar 2026 (1 row after mid-May), receiving reports to Aug 20. Lead time could not be reproduced from PO/receipt dates (best rule matched 52 of 213 within half a month).
+
 **Datasets** (defined in `src/datasets.js`; BC field names are configurable there):
 
 | id | source | collection | mode | key |
@@ -87,6 +92,11 @@ Replace her Power BI "Purchase Plan" report (and the team's monthly S&OP Excel f
 | bc_open_purchases | bc | bc_open_purchases | snapshot | documentNo+lineNo |
 | fabric_inventory | fabric | fabric_inventory_lots | snapshot | company+itemNo+location+lotNo |
 | fabric_sales | fabric | fabric_sales | incremental (invoice date) | company+invoiceNo+lineNo+docType |
+| fabric_issuance | fabric2 | fabric_issuance | snapshot | rowId |
+| fabric_purchase_orders | fabric2 | fabric_purchase_orders | snapshot | company+documentNo+lineNo |
+| fabric_receiving | fabric2 | fabric_receiving | snapshot | company+receiptNo |
+| fabric_sales_orders | fabric2 | fabric_sales_orders | incremental (order date) | rowId |
+| fabric_customer_ledger | fabric2 | fabric_customer_ledger | incremental (posting date) | rowId |
 
 ## Next steps, in order
 1. ~~Push to GitHub~~ (done; the repo is now `jarcsys-collab/Sales-and-Operations-Planning`).
@@ -115,6 +125,7 @@ Step-by-step instructions for getting or changing each credential are in **`docs
 | `MONDAY_API_TOKEN` | Render only | Set Dec 17. |
 | `MONDAY_BOARD_ID`, `MONDAY_COLUMN_MAP` | `render.yaml` | Not secret. |
 | `FABRIC_API_KEY` | Render only | JARC Fabric sales + inventory, read-only. Set Dec 17. Bearer header only, never in a URL. |
+| `FABRIC_SOP2_API_KEY` | Render only | Second JARC Fabric key "S&OP2" (issuance, POs, receiving, sales orders, customer ledger). Set Dec 18. |
 | `PLAN_WAREHOUSES` | `render.yaml` | PRQ01, CDO01, CEB01, DVO01. |
 | `RENDER_API_KEY` | her `.env` only (not created yet) | Only for laptop Claude sessions; this cloud session uses the Render connector instead. |
 
@@ -176,7 +187,7 @@ src/db.js                   MongoDB connection (+ in-memory demo store)
 src/datasets.js             dataset registry + BC field mapping
 src/connectors/bc.js        Business Central OAuth + OData paging/retry
 src/connectors/monday.js    monday GraphQL paging, column map (by ID or title), one row per Product ID
-src/connectors/fabric.js    JARC Fabric API: NDJSON export streaming (sales, inventory)
+src/connectors/fabric.js    JARC Fabric API: NDJSON export streaming, one connector per key (fabric, fabric2/sop2)
 src/connectors/mock.js      demo data from the Purchase Plan export
 src/sync/engine.js          upsert engine, run log, locking
 src/routes/integrations.js  GET /api/integrations, POST /sync, GET /runs

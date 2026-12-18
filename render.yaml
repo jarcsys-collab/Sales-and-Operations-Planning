@@ -42,6 +42,9 @@ services:
       # JARC Fabric API (read-only sales + inventory). Key goes in the Authorization header, never in a URL.
       - key: FABRIC_API_KEY
         sync: false
+      # Second JARC Fabric key "S&OP2": issuance, purchase orders, receiving reports, sales orders, customer ledger
+      - key: FABRIC_SOP2_API_KEY
+        sync: false
       # Main warehouses in JARC Fabric / BC location codes (Dec 17). Other locations are left out, as in Power BI.
       - key: PLAN_WAREHOUSES
         value: '[{"code":"PRQ01","name":"Parañaque"},{"code":"CDO01","name":"CDO"},{"code":"CEB01","name":"Cebu"},{"code":"DVO01","name":"Davao"}]'
