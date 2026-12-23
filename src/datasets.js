@@ -237,6 +237,7 @@ module.exports = [
     cursorField: 'orderDate',
     fabric: {
       dataset: 'salesOrders', dated: true, overlapDays: 35,
+      filters: { itemLines: 'true' }, // only lines with an item: ~98% of rows are order headers
       lookbackMonths: Number(process.env.FABRIC_SO_LOOKBACK_MONTHS || 12),
       fields: ['company', 'so_order_id', 'customer_id', 'customer_name', 'so_posting_date', 'so_order_status', 'so_order_item_id',
         'so_order_item_name', 'Location_Code', 'so_order_item_quantity', 'uom_code', 'so_order_item_unit_price',
