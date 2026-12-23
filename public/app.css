@@ -107,7 +107,7 @@ button.tile { cursor: pointer; }
 .pill.on { background: var(--teal); border-color: var(--teal); color: #fff; }
 
 /* clean table: scrolls in its own box; header, first columns and totals stay put */
-.tbl-wrap { overflow: auto; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+.tbl-wrap { position: relative; overflow: auto; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
 table { border-collapse: separate; border-spacing: 0; font-size: 12px; min-width: 100%; }
 thead th { position: sticky; top: 0; z-index: 3; background: var(--head-bg); color: var(--ink2); font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; text-align: left; padding: 11px 10px; white-space: nowrap; border-bottom: 1px solid var(--line); transition: background .15s; }
 thead th[data-k] { cursor: pointer; user-select: none; }
