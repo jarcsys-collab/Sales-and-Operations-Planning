@@ -35,7 +35,10 @@ router.post('/sync', async (req, res, next) => {
     let ids = datasets === 'all' || !datasets ? DATASETS.map(d => d.id) : [].concat(datasets);
     if (source) ids = ids.filter(id => DATASETS.find(d => d.id === id)?.source === source);
     // "Sync all" skips sources that are not connected (and have no demo fallback) instead of failing them.
-    const skipped = datasets === 'all' || !datasets ? ids.filter(id => engine.connectionStatus(DATASETS.find(d => d.id === id).source) === 'missing') : [];
+    const skipped = datasets === 'all' || !datasets ? ids.filter(id => {
+      const ds = DATASETS.find(d => d.id === id), status = engine.connectionStatus(ds.source);
+      return status === 'missing' || (status === 'connected' && ds.serviceEnv && !ds.service); // no web service named yet
+    }) : [];
     ids = ids.filter(id => !skipped.includes(id));
     const trigger = req.get('x-sync-key') ? 'scheduled' : 'manual';
     res.status(202).json({ runs: await engine.start(ids, { full: !!full, trigger, user: req.user || null }), skipped });

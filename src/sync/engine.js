@@ -74,8 +74,11 @@ async function execute(ds, runId, full, trigger) {
     const conn = connectorFor(ds.source);
     if (!conn) throw new Error(`${NAMES[ds.source]} credentials are not configured`);
     const st = (await state.findOne({ _id: ds.id })) || {};
-    const cursor = ds.mode === 'incremental' ? st.cursor ?? null : null;
-    let maxCursor = cursor;
+    // cursorBy: one cursor per group (e.g. per company), kept as { group: value }
+    const by = ds.cursorBy;
+    let cursor = ds.mode === 'incremental' ? st.cursor ?? null : null;
+    if (by && (typeof cursor !== 'object' || Array.isArray(cursor))) cursor = null;
+    let maxCursor = by && cursor ? { ...cursor } : cursor;
     // buffer keyed by record key: a key repeated in the source is counted as a duplicate (last value wins)
     let buffer = new Map();
     const seen = new Set();
@@ -92,7 +95,8 @@ async function execute(ds, runId, full, trigger) {
       for (const r of recs) {
         if (!r) { stats.skipped++; continue; } // map() returned null: blank/placeholder source row
         if (ds.key.some(k => r[k] == null || r[k] === '')) { stats.skipped++; issues.missingKey++; continue; }
-        if (ds.cursorField && (maxCursor == null || r[ds.cursorField] > maxCursor)) maxCursor = r[ds.cursorField];
+        if (by) { maxCursor ||= {}; if (maxCursor[r[by]] == null || r[ds.cursorField] > maxCursor[r[by]]) maxCursor[r[by]] = r[ds.cursorField]; }
+        else if (ds.cursorField && (maxCursor == null || r[ds.cursorField] > maxCursor)) maxCursor = r[ds.cursorField];
         const k = keyOf(r, ds.key);
         const prev = buffer.get(k);
         if (prev && ds.aggregate) { for (const f of ds.aggregate.sum) prev[f] += r[f]; continue; }

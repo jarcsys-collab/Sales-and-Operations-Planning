@@ -28,9 +28,9 @@ services:
       - key: BC_CLIENT_SECRET
         sync: false
       - key: BC_ENVIRONMENT
-        value: Production
-      - key: BC_COMPANY
-        sync: false
+        value: Production2
+      - key: BC_COMPANIES
+        value: MEDTEK PH,MAN PHARMA,JARCET,MDX
       - key: MONDAY_API_TOKEN
         sync: false
       # Product Database - JARC (https://jarcgroup.monday.com/boards/381293194)

@@ -71,16 +71,12 @@ The app needs these fields mapped: productId, businessUnit, division, supplier, 
 - **Second key "S&OP2"** (`FABRIC_SOP2_API_KEY`, set Dec 18, 2026, Render only): datasets `issuance`, `purchaseOrders`, `receivingReport`, `salesOrders`, `customerLedger`. Same rules (Bearer header, never in a URL); replace it the same way. Each key may run only one export at a time; the app queues them.
 - Claude's cloud session needs the host `jarc-database.onrender.com` allowed (already added to the "sales-and-operations-planning" environment) to test the API directly.
 
-## 5. Business Central via Microsoft Entra: SKIPPED for now
-Celina decided (Dec 15) to skip this until IT provides access. When it's resumed:
-1. https://entra.microsoft.com → **Entra ID** → **App registrations** → **+ New registration**. Name `S&OP Planner – Business Central`, single tenant, no redirect URI.
-2. Copy the **Application (client) ID** and **Directory (tenant) ID** from Overview. These aren't secret.
-3. **API permissions** → **+ Add a permission** → **Dynamics 365 Business Central** → **Application permissions** → **API.ReadWrite.All** → **Add** → **Grant admin consent** (needs an Entra admin).
-4. **Certificates & secrets** → **+ New client secret**, 24 months → copy the **Value** immediately (it's shown once) → Render → `BC_CLIENT_SECRET`.
-5. In Business Central: search **Microsoft Entra Applications** → **New**. Enter the client ID, set State **Enabled**, and add the permission set **D365 READ**.
-6. In Business Central → **Web Services**, publish `items`, `OpenItemLedgerEntries`, `ItemLedgerEntries` and `PurchaseLines` (see README).
-7. Render values: `BC_TENANT_ID`, `BC_CLIENT_ID`, `BC_CLIENT_SECRET`, `BC_ENVIRONMENT` (usually `Production`), and `BC_COMPANY` (the exact name from BC's Companies page).
-8. Before the first real sync, Claude asks, then clears the demo data from Atlas and sets `ALLOW_DEMO_FALLBACK` to `"false"`.
+## 5. Business Central (direct): built Dec 23, waiting for credentials
+Another in-house app already reads BC the same way, so the app registration and web service exist. S&OP needs its own secret.
+1. **Entra admin:** open the app registration that app uses (or a new one with **API.ReadWrite.All** application permission and admin consent) → **Certificates & secrets** → **+ New client secret**, named `S&OP Planner`. A separate secret can be revoked without stopping the other app.
+2. **BC admin:** in each company (MEDTEK PH, MAN PHARMA, JARCET, MDX) → **Microsoft Entra Applications** → the app is **Enabled** with read permission (for example `D365 READ` plus read on the JARC ledger page). Check MDX in particular.
+3. **Render** → `sales-and-operations-planning-b009` → Environment: `BC_TENANT_ID`, `BC_CLIENT_ID`, `BC_CLIENT_SECRET` (secret: the person types it, never in chat), `BC_ENVIRONMENT` = `Production2`, `BC_COMPANIES`.
+4. On the Integration page, sync **Business Central**. The Purchase Plan stays on JARC Fabric until `PLAN_DATA_SOURCE=bc` is set, after both were compared and Celina agrees.
 
 ## 6. Render API key (`RENDER_API_KEY`): only for Claude on someone's own computer
 The cloud session uses the Render connector and doesn't need this. For a Claude Code session on a laptop:

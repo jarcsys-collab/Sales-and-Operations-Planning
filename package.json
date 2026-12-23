@@ -8,7 +8,8 @@
     "dev": "node --watch server.js",
     "demo": "cross-env MOCK_MODE=true node server.js",
     "sync": "node scripts/trigger-sync.js",
-    "verify:plan": "node scripts/verify-purchase-plan.js"
+    "verify:plan": "node scripts/verify-purchase-plan.js",
+    "verify:bc": "node scripts/verify-bc.js"
   },
   "keywords": [],
   "author": "",
