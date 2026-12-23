@@ -78,6 +78,7 @@ const monthsAgo = n => { const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.
 async function* fetchPages(ds, { cursor, full }) {
   const f = ds.fabric;
   const params = f.fields ? { fields: f.fields.join(',') } : {};
+  Object.assign(params, f.filters || {}); // dataset filters from the schema, e.g. { itemLines: 'true' }
   if (f.dated) {
     let from = monthsAgo(f.lookbackMonths);
     if (!full && cursor) {
