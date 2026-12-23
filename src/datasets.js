@@ -5,6 +5,10 @@
 // BC field names below match the default OData field names of the standard pages/queries.
 // If your BC admin publishes web services with different names, change them here only.
 
+// BC OData writes some option values with escaped characters (Negative_x0020_Adjmt.) → plain text
+const opt = v => (v == null ? v : String(v).replace(/_x([0-9A-Fa-f]{4})_/g, (_, h) => String.fromCharCode(parseInt(h, 16))).trim());
+const bcDate = v => (v && !String(v).startsWith('0001-01-01') ? String(v).slice(0, 10) : null);
+
 module.exports = [
   {
     id: 'monday_products',
@@ -22,9 +26,11 @@ module.exports = [
     description: 'Item card: description, base UOM, vendor, blocked flag',
     collection: 'bc_items',
     mode: 'snapshot',
-    service: process.env.BC_SVC_ITEMS || 'items',
-    key: ['itemNo'],
+    bcApi: true, // standard API v2.0, nothing to publish in BC
+    service: 'items',
+    key: ['company', 'itemNo'],
     map: r => ({
+      company: r._company || 'DEMO',
       itemNo: r.No ?? r.number,
       description: r.Description ?? r.displayName,
       baseUom: r.Base_Unit_of_Measure ?? r.baseUnitOfMeasureCode,
@@ -36,17 +42,18 @@ module.exports = [
     id: 'bc_inventory_lots',
     source: 'bc',
     label: 'Inventory by Location & Lot',
-    description: 'Open item ledger entries: remaining qty per warehouse, lot and expiry (Near Ex / Good Stock)',
+    description: 'Item ledger entries with stock left: remaining qty per company, warehouse, lot and expiry (Near Ex / Good Stock)',
     collection: 'bc_inventory_lots',
     mode: 'snapshot',
-    service: process.env.BC_SVC_INVENTORY || 'OpenItemLedgerEntries',
-    filter: 'Open eq true',
-    key: ['itemNo', 'location', 'lotNo'],
+    service: process.env.BC_SVC_INVENTORY || 'JARCItemLedgerEntry',
+    filter: 'Remaining_Quantity ne 0',
+    key: ['company', 'itemNo', 'location', 'lotNo'],
     map: r => ({
+      company: r._company || 'DEMO',
       itemNo: r.Item_No,
       location: r.Location_Code,
       lotNo: r.Lot_No || '(no lot)',
-      expirationDate: r.Expiration_Date && r.Expiration_Date !== '0001-01-01' ? r.Expiration_Date : null,
+      expirationDate: bcDate(r.Expiration_Date),
       remainingQty: Number(r.Remaining_Quantity) || 0,
     }),
     // several open entries can share item+location+lot → sum them before upsert
@@ -59,18 +66,20 @@ module.exports = [
     description: 'Posted sales, bidding and issuance-slip movements used for run rates',
     collection: 'bc_item_ledger',
     mode: 'incremental',
-    service: process.env.BC_SVC_LEDGER || 'ItemLedgerEntries',
+    service: process.env.BC_SVC_LEDGER || 'JARCItemLedgerEntry',
     cursorField: 'entryNo',
+    cursorBy: 'company', // each company numbers its own entries
     cursorBcField: 'Entry_No',
     lookbackMonths: Number(process.env.BC_LEDGER_LOOKBACK_MONTHS || 7),
     dateBcField: 'Posting_Date',
-    key: ['entryNo'],
+    key: ['company', 'entryNo'],
     map: r => ({
+      company: r._company || 'DEMO',
       entryNo: Number(r.Entry_No),
       itemNo: r.Item_No,
-      postingDate: r.Posting_Date,
-      entryType: r.Entry_Type,
-      documentType: r.Document_Type,
+      postingDate: bcDate(r.Posting_Date),
+      entryType: opt(r.Entry_Type),
+      documentType: opt(r.Document_Type),
       documentNo: r.Document_No,
       location: r.Location_Code,
       lotNo: r.Lot_No || null,
@@ -85,16 +94,19 @@ module.exports = [
     description: 'Outstanding PO quantities and expected receipt dates (In-Transit)',
     collection: 'bc_open_purchases',
     mode: 'snapshot',
-    service: process.env.BC_SVC_PURCHASES || 'PurchaseLines',
+    // Off until a purchase line web service is published in BC and named here; Sync all skips it.
+    serviceEnv: 'BC_SVC_PURCHASES',
+    service: process.env.BC_SVC_PURCHASES || null,
     filter: "Document_Type eq 'Order' and Outstanding_Quantity gt 0",
-    key: ['documentNo', 'lineNo'],
+    key: ['company', 'documentNo', 'lineNo'],
     map: r => ({
+      company: r._company || 'DEMO',
       documentNo: r.Document_No,
       lineNo: Number(r.Line_No),
       itemNo: r.No,
       location: r.Location_Code,
       outstandingQty: Number(r.Outstanding_Quantity) || 0,
-      expectedReceiptDate: r.Expected_Receipt_Date || null,
+      expectedReceiptDate: bcDate(r.Expected_Receipt_Date),
     }),
   },
   // ---- JARC Fabric (read-only API of the JARC database: BC sales and inventory, all companies) ----

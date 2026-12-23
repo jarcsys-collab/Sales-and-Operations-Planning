@@ -11,7 +11,7 @@ Context handed over from a claude.ai chat (Dec 11–15, 2026). Read this before 
   - change only what was asked;
   - keep every earlier fix, for example pinned table headers;
   - after each finished piece: commit, push to `main` (that redeploys Render automatically), then check the live app.
-- **Skipped for now (her decision, Dec 15): Microsoft Entra and Business Central.** Don't start them unless asked. Steps to resume are in `docs/CREDENTIALS.md` §5.
+- **Business Central: resumed Dec 23** at her request (it was skipped on Dec 15). Status below; steps in `docs/CREDENTIALS.md` §5.
 - **No sample data (her decision, Dec 17).** `ALLOW_DEMO_FALLBACK=false` on Render: a source without credentials shows "Not configured" and Sync all skips it. The demo BC data was removed from Atlas. Never switch demo data back on in production; local demo runs must use the in-memory store.
 - **Where Claude runs:** a claude.ai cloud session has the Render and MongoDB Atlas connectors (Atlas is read-only). Its network allows the live app, Microsoft login, the BC API, api.monday.com and jarc-database.onrender.com; add other hosts with `update_environment` when needed. A Claude Code session on someone's laptop has their `.env`, and needs `RENDER_API_KEY` for Render.
 - Commit `e8f82e0` shows as "Unverified" on GitHub (made from her laptop). She decided to leave it; never rewrite history on `main`.
@@ -81,15 +81,17 @@ Replace her Power BI "Purchase Plan" report (and the team's monthly S&OP Excel f
 - **Purchase Plan:** RR Issuance Slip now = Fabric issuance quantities (all reasons, all warehouses). Power BI showed 0 for every product, so ask which reasons count as demand. Open PO quantity is NOT used for In-Transit: old Released POs never closed (e.g. 807-ABB-NOW-001 shows 203,907 open) and it matched Manual InTransit on only ~60 of 264 products; In-Transit stays manual.
 - **Freshness (Dec 23 /status):** sales orders to Dec 29 (refreshed; ~2.0M rows), receiving reports to Dec 18, issuance still to Nov 9 (thin after Aug: 66 rows in Sep, 9 in Oct, 1 in Nov), purchase orders still to Oct 20. Lead time could not be reproduced from PO/receipt dates (best rule matched 52 of 213 within half a month).
 
+**Built, not connected: direct Business Central (Dec 23, 2026).** Celina asked for it. `src/connectors/bc.js` reads all companies in `BC_COMPANIES`, one ledger cursor per company; keys include the company. Tested only against a simulated BC (`npm run verify:bc`). Needs its own client secret (`docs/CREDENTIALS.md` §5). The Purchase Plan stays on Fabric until BC and Fabric are compared for the same months and she agrees to `PLAN_DATA_SOURCE=bc`. Open: how BC marks Bidding sales; BC counts shipments, Fabric counts invoices; very large one-off orders inflate the run rate.
+
 **Datasets** (defined in `src/datasets.js`; BC field names are configurable there):
 
 | id | source | collection | mode | key |
 |---|---|---|---|---|
 | monday_products | monday | ref_products | snapshot | productId |
-| bc_items | bc | bc_items | snapshot | itemNo |
-| bc_inventory_lots | bc | bc_inventory_lots | snapshot | itemNo+location+lotNo |
-| bc_item_ledger | bc | bc_item_ledger | incremental (Entry_No) | entryNo |
-| bc_open_purchases | bc | bc_open_purchases | snapshot | documentNo+lineNo |
+| bc_items | bc | bc_items | snapshot | company+itemNo |
+| bc_inventory_lots | bc | bc_inventory_lots | snapshot | company+itemNo+location+lotNo |
+| bc_item_ledger | bc | bc_item_ledger | incremental (Entry_No, per company) | company+entryNo |
+| bc_open_purchases | bc | bc_open_purchases | snapshot | company+documentNo+lineNo |
 | fabric_inventory | fabric | fabric_inventory_lots | snapshot | company+itemNo+location+lotNo |
 | fabric_sales | fabric | fabric_sales | incremental (invoice date) | company+invoiceNo+lineNo+docType |
 | fabric_issuance | fabric2 | fabric_issuance | snapshot | rowId |
@@ -106,8 +108,7 @@ Replace her Power BI "Purchase Plan" report (and the team's monthly S&OP Excel f
    - `ALLOW_DEMO_FALLBACK=false` since Dec 17 (no sample data).
    - Demo BC data was cleared from Atlas on Dec 17 (`POST /api/integrations/clear-demo`), so the first real BC sync starts clean.
 4. ~~Verify the live URL~~ (done: health OK on MongoDB, sign-in enforced, demo data in Atlas). She chose (Dec 15) to keep the current `snop_app` password; it was shown in chat. Don't push her on it again, but it must change if anyone outside her team may have seen it.
-5. **Connect BC** (monday done Dec 17). BC/Entra **skipped for now** (see above). Earlier BC notes: she doesn't have the BC/Entra credentials yet. When she's ready: she creates the Entra app registration (Dynamics 365 Business Central → Application → API.ReadWrite.All, admin consent, client secret), enables it in BC → Microsoft Entra Applications with D365 READ, then gives Claude `BC_TENANT_ID`, `BC_CLIENT_ID`, `BC_ENVIRONMENT`, `BC_COMPANY` (and the secret, or types it into Render herself). Claude saves them on Render and tests the connection. This cloud environment already allows login.microsoftonline.com and api.businesscentral.dynamics.com. Azure CLI device-code sign-in was tried twice and timed out; the portal steps are simpler for her.
-   - the BC admin registers an Entra ID app and publishes the OData web services (`items`, `OpenItemLedgerEntries`, `ItemLedgerEntries`, `PurchaseLines`);
+5. **Connect BC directly** (monday done Dec 17): the code is built, credentials are next. See `docs/CREDENTIALS.md` §5.
 6. ~~Module 2: the Purchase Plan screen~~ (done). After BC is connected, set the real location codes and the run-rate split (`PLAN_*` env vars).
 7. **Later:** a Dashboard, and monthly plan snapshots so months can be compared.
 

@@ -57,17 +57,15 @@ Without `MONGODB_URI` the app uses an in-memory store. That is for demo only, an
 3. Fill in the secret environment variables (see `.env.example`). On the cron job, set `APP_URL` to the web service URL.
 4. In MongoDB Atlas → Network Access, allow Render's outbound IPs, or 0.0.0.0/0 with a strong password.
 
-## Business Central setup (for the BC admin)
+## Business Central setup
 
-1. **Entra ID → App registrations → New.** Under API permissions, add *Dynamics 365 Business Central → Application → API.ReadWrite.All* (read is enough for this app) and grant admin consent. Create a client secret.
-2. **In BC → Microsoft Entra Applications:** add the client ID, set the state to Enabled, and give it a read-only permission set (for example D365 READ).
-3. **In BC → Web Services:** publish the four OData services. The defaults are below; override them with the `BC_SVC_*` env vars.
-   - `items`: Item List page (fields `No, Description, Base_Unit_of_Measure, Vendor_No, Blocked`)
-   - `OpenItemLedgerEntries`: Item Ledger Entries page or query, including `Item_No, Location_Code, Lot_No, Expiration_Date, Remaining_Quantity, Open`
-   - `ItemLedgerEntries`: same source, including `Entry_No, Posting_Date, Entry_Type, Document_Type, Document_No, Source_No, Quantity`
-   - `PurchaseLines`: Purchase Lines page, including `Document_Type, Document_No, Line_No, No, Location_Code, Outstanding_Quantity, Expected_Receipt_Date`
+Read-only (GET), for every company in `BC_COMPANIES`. See [docs/CREDENTIALS.md](docs/CREDENTIALS.md) §5.
 
-   If your field names differ, edit the `map` functions in `src/datasets.js`.
+- **Item ledger** and **stock**: OData web service `JARCItemLedgerEntry` (`BC_SVC_LEDGER`, `BC_SVC_INVENTORY`). Stock = entries with `Remaining_Quantity ne 0`, summed per company, warehouse and lot, with expiry.
+- **Items**: BC standard API v2.0 (nothing to publish).
+- **Open purchase lines**: off until a web service is named in `BC_SVC_PURCHASES`.
+
+`npm run verify:bc` checks the connector against a simulated BC. If your field names differ, edit the `map` functions in `src/datasets.js`.
 
 ## monday.com setup
 
