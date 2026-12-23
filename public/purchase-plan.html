@@ -207,7 +207,7 @@ function renderJump() {
   document.querySelectorAll('#jump .pill').forEach(b => b.onclick = () => {
     const g = groupHeads().find(x => x.group === b.dataset.g);
     jumped = b.dataset.g;
-    $('#wrap').scrollTo({ left: g.group === 'Product' ? 0 : g.th.offsetLeft - pinnedWidth(), behavior: 'smooth' });
+    $('#wrap').scrollTo({ left: g.group === 'Product' ? 0 : g.th.offsetLeft - pinnedWidth() });
     markJump();
   });
   markJump();
